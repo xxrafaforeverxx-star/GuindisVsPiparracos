@@ -946,3 +946,33 @@ entry=html.read_text().replace('style-2116.css','style-2117.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.6-edges','guindis-v2.11.7-footer').replace('const FILES=[','const FILES=["style-2117.css",'))
+
+# V2.11.8 compact rules
+s=p.read_text()
+a=s.index('function scoringHelp(){')
+b=s.index('function attachScoringHelp(){',a)
+s=s[:a]+'''function scoringHelp(){
+return '<section class="scoring-help"><h2>Sistema de puntos</h2><div><span>Reto superado</span><b>+2</b></div><div><span>Duelo ganado</span><b>+3</b></div><div><span>Acción gamberra realizada</span><b>+2</b></div><div><span>Reto fallido, pasado o infracción</span><b class="negative">−1</b></div><div><span>Bebida, Yo nunca y especiales</span><b>0</b></div><h3>Cómo ganar</h3><p><strong>Clásico:</strong> individual, objetivo de 10–20 puntos.<br><strong>Guindis vs Piparracos:</strong> por equipos, 15, 30, 50 puntos o partida libre.</p><h3>Resumen final</h3><p>Clasificación, MVP, retos, infracciones y registro de tragos. En duelos puntúa el ganador.</p></section>';
+}
+'''+s[b:]
+s=s.replace('Por turnos, roba una carta y sigue sus indicaciones si quieres. Las prohibiciones y cambios de reglas se asignan al jugador del turno y permanecen activos hasta que el grupo los retire. El comodín permite evitar cualquier otra carta.','Roba una carta por turno. Las prohibiciones y reglas siguen activas hasta que el grupo las retire. El comodín permite evitar una carta.')
+s=s.replace('Beber es voluntario. Puedes pasar cualquier reto o pregunta sin penalización. No conduzcas después de beber.','+18. Beber es voluntario y no da puntos. Puedes rechazar cualquier actividad. No conduzcas después de beber.')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=help]{padding:8px 10px!important;gap:6px!important}
+#app[data-screen=help] .bar{margin:0 0 6px!important;gap:6px!important}
+#app[data-screen=help] .bar h2{font-size:clamp(18px,5vw,25px)!important;padding:7px!important}
+#app[data-screen=help] .bar button{padding:7px!important;font-size:12px!important}
+#app[data-screen=help] .panel,#app[data-screen=help] .card,#app[data-screen=help] .scoring-help{padding:9px 12px!important;margin:5px 0!important}
+#app[data-screen=help] p{font-size:clamp(12px,1.9dvh,15px)!important;line-height:1.28!important;margin:5px 0!important}
+#app[data-screen=help] .scoring-help h2{font-size:18px!important;margin:2px 0 5px!important}
+#app[data-screen=help] .scoring-help h3{font-size:14px!important;margin:8px 0 2px!important}
+#app[data-screen=help] .scoring-help>div{padding:4px 0!important;font-size:clamp(12px,1.9dvh,15px)!important;gap:6px!important}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2118.js'))
+copyfile(css,Path('public/style-2118.css'))
+entry=html.read_text().replace('app-2115.js','app-2118.js').replace('style-2117.css','style-2118.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.7-footer','guindis-v2.11.8-rules').replace('const FILES=[','const FILES=["app-2118.js","style-2118.css",'))

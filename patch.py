@@ -655,3 +655,16 @@ entry=html.read_text().replace('style-277.css','style-280.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.7-blend','guindis-v2.8-premium').replace('const FILES=[','const FILES=["style-280.css",'))
+
+# V2.8.1 seamless lateral extensions without changing artwork or hit regions
+css.write_text(css.read_text()+"""
+body:has(#app[data-screen=home]){position:relative;isolation:isolate;background:#140b05!important}
+body:has(#app[data-screen=home])::before{display:block!important;content:""!important;position:fixed!important;inset:-24px!important;background:url('assets/home-premium.webp') center/100% 100% no-repeat!important;filter:blur(24px) brightness(.65)!important;opacity:1!important;z-index:-1!important;pointer-events:none}
+#app[data-screen=home]{background:none!important;overflow:visible!important}
+#app[data-screen=home]::before{display:block!important;content:""!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;background:url('assets/home-premium.webp') center/contain no-repeat!important;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)!important;pointer-events:none;z-index:0}
+""")
+copyfile(css,Path('public/style-281.css'))
+entry=html.read_text().replace('style-280.css','style-281.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.8-premium','guindis-v2.8.1-edges').replace('const FILES=[','const FILES=["style-281.css",'))

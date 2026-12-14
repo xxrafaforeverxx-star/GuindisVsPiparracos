@@ -520,6 +520,9 @@ subprocess.run(['node','--check',str(p)],check=True)
 # V2.7.2 independent entry point to bypass stale cached HTML and JS
 assert Path('public/assets/home-menu.webp').is_file()
 s=p.read_text()
+if 'app.dataset.screen=screen' not in s:
+    s=s.replace('function render(){','function render(){app.dataset.screen=screen;')
+    p.write_text(s)
 assert 'app.dataset.screen=screen' in s
 assert 'home-menu.webp' in css.read_text()
 # Use a new script and stylesheet URL, not only a query on the old page.

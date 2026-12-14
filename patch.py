@@ -236,7 +236,7 @@ s=s.replace('teams,mode,excluded,volMusic,volFX})','teams,mode,excluded,volMusic
 s=s.replace('mode,score:{','mode,target,records:names.map(()=>({points:0,retos:0,faults:0})),score:{')
 s=s.replace("+'<h3>Personalizar baraja</h3>'", "+(mode==='battle'?'<h3>Objetivo de puntos</h3>'+[15,30,50,0].map(n=>btn((target===n?'✓ ':'')+(n?n+' puntos':'Libre'),'target:'+n)).join(''):'')+'<h3>Personalizar baraja</h3>'")
 s=s.replace('btn("Reto cumplido · +1","point")','battleControls()')
-s=s.replace('function extras(){','''function battleControls(){let c=cat(game.current);return (game.scored?' <p>Resultado registrado</p>':(c==="Reto"?btn("Reto superado +2","score:2:reto")+btn("Duelo ganado +3","score:3:duelo")+btn("Pasar reto −1","score:-1:pass"):c==="Acción gamberra"?btn("Acción realizada +2","score:2:accion"):""))+'<p>Infracciones (selecciona jugador)</p><select id="fault-player">'+game.players.map((n,i)=>'<option value="'+i+'" '+(i===game.turn?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+btn("Prohibición incumplida −1","fault")+btn("Regla incumplida −1","fault")}function extras(){''')
+s=s.replace('function extras(){','''function battleControls(){let c=cat(game.current);return (game.scored?' <p>Resultado registrado</p>':(c==="Reto"?btn("Reto superado +2","score:2:reto")+btn("Duelo ganado +3","score:3:duelo")+btn("Pasar reto −1","score:-1:pass"):c==="Acción gamberra"?btn("Acción realizada +2","score:2:accion"):""))+'<p>Infracciones (selecciona jugador)</p><select id="fault-player">'+game.players.map((n,i)=>'<option value="'+i+'" '+(i===game.turn?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+btn("Incumplido −1","fault")}function extras(){''')
 s=s.replace('let a=b.dataset.act;', '''let a=b.dataset.act;if(a.startsWith("target:")){target=+a.slice(7);save();render();return}if(a.startsWith("score:")||a==="fault"){if(game.mode!=="battle")return;let fault=a==="fault",i=fault?+document.querySelector("#fault-player").value:game.turn;if(!fault&&game.scored)return;let delta=fault?-1:+a.split(":")[1],kind=a.split(":")[2];if(fault&&!confirm("¿Registrar infracción de "+game.players[i]+"?"))return;game.records??=game.players.map(()=>({points:0,retos:0,faults:0}));game.score??={guindi:0,piparraco:0};let team=game.teams?.[i]||"guindi";game.score[team]+=delta;game.records[i].points+=delta;if(fault)game.records[i].faults++;else{game.scored=true;if(kind==="reto"||kind==="duelo"){game.records[i].retos++;game.stats.completed++}}if(game.target>0&&game.score[team]>=game.target)game.current=null;save();render();return}''')
 s=s.replace('function finalStats(){','''function awards(){if(!game.records?.length)return "";let best=k=>{let m=Math.max(...game.records.map(r=>r[k]));return m>0?game.players.filter((_,i)=>game.records[i][k]===m).map(esc).join(", "):"Sin registro"};return "<p>MVP: "+best("points")+"</p><p>Más retos: "+best("retos")+"</p><p>Más infracciones: "+best("faults")+"</p>"}function finalStats(){''')
 s=s.replace("+'<p>Cartas reveladas: '","+(game.mode==='battle'?awards():'')+'<p>Cartas reveladas: '")
@@ -256,7 +256,7 @@ s=s.replace('<div class="panel extras">','<div class="extras">')
 s=s.replace("'<h3>🌶️ '+(game.score?.guindi||0)+' — '+(game.score?.piparraco||0)+' 🫑</h3>'+battleControls()", "battleControls()")
 s=s.replace("function extras(){","function scoreStrip(){return game.mode==='battle'?'<div class="score-strip"><span>🌶️ GUINDIS <b>'+(game.score?.guindi||0)+'</b></span><span>VS</span><span> <b>'+(game.score?.piparraco||0)+'</b> PIPARRACOS 🫑</span></div>':''}function extras(){")
 s=s.replace("+'<p>Infracciones (selecciona jugador)</p><select", "+'<details class="tool-panel"><summary>⚠ Infracciones</summary><select")
-s=s.replace('btn("Regla incumplida −1","fault")}','btn("Regla incumplida −1","fault")+"</details>"}')
+s=s.replace('btn("Incumplido −1","fault")}','btn("Regla incumplida −1","fault")+"</details>"}')
 s=s.replace("+'<p>Reglas de '+esc(game.players[game.turn])", "+'<details class="tool-panel"><summary>⚙ Herramientas y reglas</summary><p>Reglas de '+esc(game.players[game.turn])")
 s=s.replace("btn(\"Finalizar partida\",\"finish\")+'</div>'","btn(\"Finalizar partida\",\"finish\")+'</details></div>'")
 s=s.replace('app.innerHTML=h;', 'if(screen==="play"&&game?.current)h=scoreStrip()+h;app.innerHTML=h;')
@@ -286,4 +286,20 @@ css.write_text(css.read_text()+"""
 """)
 html.write_text(html.read_text().replace('v=2110','v=2200'))
 sw.write_text(sw.read_text().replace('guindis-v2.1.1-battle','guindis-v2.2-compact'))
+subprocess.run(['node','--check',str(p)],check=True)
+
+s=p.read_text()
+s=s.replace('btn("Prohibición incumplida −1","fault")+btn("Incumplido −1","fault")','btn("Incumplido −1","fault")')
+s=s.replace('V2.2','V2.2.1')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=play] .stage{width:min(90%,calc(43dvh * .716));margin:4px auto}
+#app[data-screen=play] .turn-banner{margin:2px 0;padding:3px}
+#app[data-screen=play] .turn-banner h1{padding:5px;margin:2px 0}
+#app[data-screen=play] .extras select{appearance:auto;background:#21180e;color:#ffe4a0;border:1px solid #b78735;border-radius:8px;padding:7px;font-size:13px}
+#app[data-screen=play] .extras{font-size:12px}
+#app[data-screen=play] .extras button{font-size:12px;min-height:32px}
+""")
+html.write_text(html.read_text().replace('v=2200','v=2210'))
+sw.write_text(sw.read_text().replace('guindis-v2.2-compact','guindis-v2.2.1-compact'))
 subprocess.run(['node','--check',str(p)],check=True)

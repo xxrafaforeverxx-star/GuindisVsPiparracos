@@ -926,3 +926,13 @@ entry=html.read_text().replace('app-2114.js','app-2115.js').replace('style-2114.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.4-drinks','guindis-v2.11.5-score').replace('const FILES=[','const FILES=["app-2115.js","style-2115.css",'))
+
+# V2.11.6 remove stray gold at extreme edges without changing hitboxes
+css.write_text(css.read_text()+"""
+#app[data-screen=home]::after{background:linear-gradient(to right,#260400 0%,#260400 1%,transparent 4%,transparent 96%,#071b02 99%,#071b02 100%)!important;pointer-events:none!important}
+""")
+copyfile(css,Path('public/style-2116.css'))
+entry=html.read_text().replace('style-2115.css','style-2116.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.5-score','guindis-v2.11.6-edges').replace('const FILES=[','const FILES=["style-2116.css",'))

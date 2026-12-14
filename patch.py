@@ -482,3 +482,25 @@ p.write_text(s)
 sw.write_text(sw.read_text().replace('guindis-v2.6.1-teams','guindis-v2.6.2-portraits').replace('const FILES=[','const FILES=["assets/avatar-guindi.png","assets/avatar-piparraco.png",'))
 html.write_text(html.read_text().replace('v=2610','v=2620'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.7 full-screen illustrated home, retaining actual accessible controls
+home_art=Path('home-menu.webp')
+if home_art.is_file():
+    copyfile(home_art,Path('public/assets/home-menu.webp'))
+    css.write_text(css.read_text()+"""
+#app[data-screen=home]{position:relative;display:block!important;box-sizing:border-box;width:100%;max-width:480px;min-height:0!important;height:auto!important;aspect-ratio:852/1847;margin:auto;padding:0!important;background:url('assets/home-menu.webp') center/100% 100% no-repeat;border-radius:0;overflow:hidden}
+#app[data-screen=home] .hero,#app[data-screen=home] h1,#app[data-screen=home] .muted{display:none!important}
+#app[data-screen=home] .grid{display:contents!important}
+#app[data-screen=home] button[data-act]{position:absolute!important;min-height:0!important;margin:0!important;padding:0!important;opacity:0;cursor:pointer;z-index:2}
+#app[data-screen=home] button[data-act]:focus-visible{opacity:.9;background:#24170d;color:#fff}
+#app[data-screen=home] button[data-act="setup"].primary{left:5%;top:60%;width:90%;height:8.5%}
+#app[data-screen=home] button[data-act="resume"]{left:22%;top:69%;width:56%;height:6%}
+#app[data-screen=home] .grid button[data-act="setup"]{left:3%;top:75.5%;width:46%;height:7%}
+#app[data-screen=home] button[data-act="gallery"]{left:51%;top:75.5%;width:46%;height:7%}
+#app[data-screen=home] button[data-act="help"]{left:3%;top:83%;width:46%;height:7%}
+#app[data-screen=home] button[data-act="settings"]{left:51%;top:83%;width:46%;height:7%}
+#app[data-screen=home]:not(:has(button[data-act="resume"]))::after{content:"";position:absolute;left:22%;top:69%;width:56%;height:6%;background:#0009;border-radius:18px;pointer-events:none}
+""")
+    sw.write_text(sw.read_text().replace('const FILES=[','const FILES=["assets/home-menu.webp",'))
+html.write_text(html.read_text().replace('v=2620','v=2700'))
+sw.write_text(sw.read_text().replace('guindis-v2.6.2-portraits','guindis-v2.7-home'))

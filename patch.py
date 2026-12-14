@@ -791,3 +791,28 @@ entry=html.read_text().replace('app-2100.js','app-2110.js').replace('style-2100.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.10-legend','guindis-v2.11-classic').replace('const FILES=[','const FILES=["app-2110.js","style-2110.css",'))
+
+# V2.11.1 classic individual target dropdown
+s=p.read_text()
+old="(mode==='battle'||mode==='classic')?'<h3>Objetivo de puntos</h3>'"
+assert old in s
+s=s.replace(old,"mode==='classic'?classicTargetMenu():mode==='battle'?'<h3>Objetivo de puntos</h3>'")
+s=s.replace('mode=a.split(":")[1];save();render();return','mode=a.split(":")[1];if(mode==="classic"&&(target<10||target>20))target=15;save();render();return')
+s+='''
+function classicTargetMenu(){
+ if(target<10||target>20)target=15;
+ return '<h3>Objetivo individual</h3><select class="classic-target" aria-label="Puntos para ganar" id="classic-target">'+Array.from({length:11},(_,i)=>i+10).map(n=>'<option value="'+n+'" '+(n===target?'selected':'')+'>'+n+' puntos</option>').join("")+'</select><p class="muted">Gana el primer jugador que alcance el objetivo.</p>';
+}
+document.addEventListener("change",e=>{if(e.target.id==="classic-target"){const n=Number(e.target.value);if(Number.isInteger(n)&&n>=10&&n<=20){target=n;save();}}});
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.classic-target{display:block;width:100%;max-width:280px;margin:10px auto;padding:12px 16px;border:2px solid #d5aa52;border-radius:12px;background:#201509;color:#ffe4a3;font-size:17px;font-weight:bold}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2111.js'))
+copyfile(css,Path('public/style-2111.css'))
+entry=html.read_text().replace('app-2110.js','app-2111.js').replace('style-2110.css','style-2111.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11-classic','guindis-v2.11.1-target').replace('const FILES=[','const FILES=["app-2111.js","style-2111.css",'))

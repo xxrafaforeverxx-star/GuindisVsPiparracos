@@ -841,3 +841,17 @@ entry=html.read_text().replace('app-2111.js','app-2112.js').replace('style-2111.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.1-target','guindis-v2.11.2-help').replace('const FILES=[','const FILES=["app-2112.js","style-2112.css",'))
+
+# V2.11.3 explicit failed challenge outcome
+s=p.read_text()
+needle='btn("Pasar reto −1","score:-1:pass")'
+assert needle in s
+s=s.replace(needle,'btn("Reto fallido −1","score:-1:failed")+'+needle)
+s=s.replace('Reto pasado o incumplimiento','Reto fallido, pasado o incumplimiento')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2113.js'))
+entry=html.read_text().replace('app-2112.js','app-2113.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.2-help','guindis-v2.11.3-failed').replace('const FILES=[','const FILES=["app-2113.js",'))

@@ -471,3 +471,14 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=2600','v=2610'))
 sw.write_text(sw.read_text().replace('guindis-v2.6-mobile','guindis-v2.6.1-teams'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.6.2 definitive portraits, native PNG
+for team in ('guindi','piparraco'):
+    portrait=Path('avatar-'+team+'.png')
+    assert portrait.is_file()
+    copyfile(portrait,Path('public/assets')/portrait.name)
+s=p.read_text().replace("+'.svg\" alt=\"\">'","+'.png\" alt=\"\">'").replace('avatar-guindi.svg','avatar-guindi.png').replace('avatar-piparraco.svg','avatar-piparraco.png')
+p.write_text(s)
+sw.write_text(sw.read_text().replace('guindis-v2.6.1-teams','guindis-v2.6.2-portraits').replace('const FILES=[','const FILES=["assets/avatar-guindi.png","assets/avatar-piparraco.png",'))
+html.write_text(html.read_text().replace('v=2610','v=2620'))
+subprocess.run(['node','--check',str(p)],check=True)

@@ -592,3 +592,26 @@ html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.4-home','guindis-v2.7.5-dialog').replace('const FILES=[','const FILES=["app-275.js","style-275.css",'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.7.6 reuse the approved illustrated menu as proportional button sprites
+css.write_text(css.read_text()+"""
+#app[data-screen=home]{padding:0 0 6px!important;gap:4px;background:linear-gradient(110deg,#390900,#080705 48%,#193900)!important}
+#app[data-screen=home]::before{background-size:auto 166.6667%!important;width:100%;margin:0;mask-image:linear-gradient(#000 96%,transparent)}
+#app[data-screen=home] button[data-act],#app[data-screen=home] .home-hit{background-image:url('assets/home-menu.webp')!important;background-repeat:no-repeat!important;border:0!important;border-radius:0!important;color:transparent!important;text-shadow:none!important;font-size:0!important;min-height:0!important;max-width:none!important;padding:0!important;box-shadow:none!important;overflow:hidden}
+#app[data-screen=home] button[data-act]>*{visibility:hidden}
+#app[data-screen=home] button.primary{width:96%!important;align-self:center;aspect-ratio:6.25;min-height:44px!important;background-size:104.17% 1219.51%!important;background-position:50% 65.69%!important}
+#app[data-screen=home] button[data-act="resume"]{width:58%!important;align-self:center;aspect-ratio:6.8;min-height:36px!important;background-size:172.41% 1851.85%!important;background-position:50% 73.47%!important}
+#app[data-screen=home] .grid{width:96%;align-self:center;gap:5px}
+#app[data-screen=home] .grid button{aspect-ratio:4.7;min-height:38px!important;background-size:217.39% 1515.15%!important}
+#app[data-screen=home] .grid button:nth-child(1){background-position:5.56% 81.37%!important}
+#app[data-screen=home] .grid button:nth-child(2){background-position:94.44% 81.37%!important}
+#app[data-screen=home] .grid button:nth-child(3){background-position:5.56% 89.4%!important}
+#app[data-screen=home] .grid button:nth-child(4){background-position:94.44% 89.4%!important}
+#app[data-screen=home] button:active{filter:brightness(1.2);transform:scale(.98)}
+#app[data-screen=home] button:focus-visible{outline:2px solid #fff4ad;outline-offset:1px}
+""")
+copyfile(css,Path('public/style-276.css'))
+entry=html.read_text().replace('style-275.css','style-276.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.5-dialog','guindis-v2.7.6-premium').replace('const FILES=[','const FILES=["style-276.css",'))

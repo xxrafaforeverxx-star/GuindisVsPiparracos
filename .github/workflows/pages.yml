@@ -24,6 +24,8 @@ jobs:
           test -n "$APP"
           mkdir -p public
           cp -a "$(dirname "$APP")/." public/
+      - name: Actualizar aplicación y verificar 99 cartas
+        run: python3 patch.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

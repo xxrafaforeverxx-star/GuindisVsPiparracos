@@ -711,3 +711,39 @@ entry=html.read_text().replace('style-283.css','style-290.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.8.3-edges','guindis-v2.9-cards').replace('const FILES=[','const FILES=["style-290.css",'))
+
+# V2.10 legendary reveal only on newly drawn special cards
+s=p.read_text()
+needle='game.current=game.deck.pop();'
+assert needle in s
+s=s.replace(needle,needle+'if(game.current>=96&&game.current<=100)showLegendary(game.current);',1)
+s+='''
+function showLegendary(id){
+ const old=document.querySelector(".legend-reveal");if(old)old.remove();
+ const el=document.createElement("div");el.className="legend-reveal";el.setAttribute("role","status");
+ const title=document.createElement("h2");title.textContent="¡CARTA LEGENDARIA!";
+ const art=document.createElement("img");art.src=img(id);art.alt="Carta legendaria";
+ el.append(title,art);
+ for(let i=0;i<24;i++){const spark=document.createElement("i");spark.style.setProperty("--x",(Math.random()*100)+"%");spark.style.setProperty("--y",(Math.random()*100)+"%");spark.style.setProperty("--delay",(Math.random()*.7)+"s");el.append(spark)}
+ document.body.append(el);
+ const close=()=>el.remove();el.addEventListener("click",close,{once:true});setTimeout(close,2100);
+}
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.legend-reveal{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse,#62400b 0%,#090603f5 65%);overflow:hidden;animation:legend-fade 2.1s both;cursor:pointer}
+.legend-reveal h2{position:relative;z-index:2;color:#ffe29a;font-size:clamp(23px,6vw,36px);font-weight:900;font-style:italic;text-align:center;text-shadow:0 0 18px #f7aa19;margin:0}
+.legend-reveal img{position:relative;z-index:2;width:auto;max-width:76vw;height:auto;max-height:65dvh;object-fit:contain;border-radius:12px;box-shadow:0 0 38px #ffbd38;animation:legend-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.legend-reveal i{position:absolute;left:var(--x);top:var(--y);width:5px;height:5px;border-radius:50%;background:#ffe5a0;box-shadow:0 0 12px 3px #ffb82e;animation:legend-spark 1.2s var(--delay) both;pointer-events:none}
+@keyframes legend-enter{from{transform:scale(.72) translateY(24px);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes legend-spark{from{opacity:0;transform:translateY(25px) scale(.3)}40%{opacity:1}to{opacity:0;transform:translateY(-65px) scale(1.3)}}
+@keyframes legend-fade{0%,100%{opacity:0}12%,88%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.legend-reveal,.legend-reveal img{animation:none}.legend-reveal i{display:none}}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2100.js'))
+copyfile(css,Path('public/style-2100.css'))
+entry=html.read_text().replace('app-275.js','app-2100.js').replace('style-290.css','style-2100.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.9-cards','guindis-v2.10-legend').replace('const FILES=[','const FILES=["app-2100.js","style-2100.css",'))

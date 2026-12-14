@@ -1406,3 +1406,19 @@ files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q
 w=sw.read_text().replace('guindis-v3.0.0','guindis-v3.0-compare2')
 sw.write_text(re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1))
 subprocess.run(['node','--check',str(sw)],check=True)
+
+# V3.1 comparison: default to V3.0 gameplay, retain V3.1 preview
+(root/'comparar-v31.html').write_text(entry)
+copyfile(root/'style-2150.css',root/'style-3000.css') if (root/'style-2150.css').exists() else None
+# Recover V3.0 CSS by removing only the V3.1 appended block.
+oldcss=css.read_text().split('\n#app[data-screen=play]{background:repeating-conic-gradient(from 10deg at 50% 40%',1)
+assert len(oldcss)==2
+(root/'style-3000.css').write_text(oldcss[0])
+entry=entry.replace('style-3100.css','style-3000.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v3.1.0','guindis-v3.1-comparison')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

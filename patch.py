@@ -893,3 +893,36 @@ entry=html.read_text().replace('app-2113.js','app-2114.js').replace('style-2112.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.3-failed','guindis-v2.11.4-drinks').replace('const FILES=[','const FILES=["app-2114.js","style-2114.css",'))
+
+# V2.11.5 permanent compact scoreboard and results
+s=p.read_text()
+s=s.replace('h=scoreStrip()+h','h=permanentScore()+h')
+s=s.replace('<p>🏆 MVP: ', '<p>🏆 MVP: ').replace('best("faults")+\'</p></div>','best("faults")+\'</p><p>🍺 Tragos registrados: \'+drinkSummary()+\'</p></div>')
+s+='''
+function permanentScore(){
+ const target=Number(game.target)||0;
+ const row=(name,points,team)=>'<div class="live-score-row '+team+'"><span>'+name+'</span><div class="live-track"><i style="width:'+Math.max(0,Math.min(100,target?points/target*100:0))+'%"></i></div><b>'+points+'</b></div>';
+ const rows=game.mode==="battle"?row("🌶️ Guindis",game.score?.guindi||0,"guindi")+row("Piparracos",game.score?.piparraco||0,"piparraco"):game.players.map((n,i)=>({n,i,p:game.records?.[i]?.points||0})).sort((a,b)=>b.p-a.p).map(r=>row(esc(r.n),r.p,game.teams?.[r.i]==="piparraco"?"piparraco":"guindi")).join("");
+ return '<section class="live-score"><header>MARCADOR <span>'+(target?"OBJETIVO "+target+" PTS":"PARTIDA LIBRE")+'</span></header><div class="live-score-rows">'+rows+'</div></section>';
+}
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.live-score{position:sticky;top:0;z-index:20;background:#160e08;border:1px solid #d5aa52;border-radius:12px;padding:8px 12px;margin:0 0 8px;box-shadow:0 5px 15px #0009;color:#ffe7ac}
+.live-score header{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;font-weight:800;margin-bottom:5px}
+.live-score-rows{max-height:105px;overflow:auto}
+.live-score-row{display:grid;grid-template-columns:minmax(65px,1fr) 1fr 32px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.live-score-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live-score-row b{text-align:right;font-size:17px}
+.live-track{height:6px;border-radius:8px;background:#42341e;overflow:hidden}.live-track i{display:block;height:100%;background:#df4230;border-radius:8px;transition:width .25s}.piparraco .live-track i{background:#83bd38}
+.championship{padding:14px!important}.championship .champ-trophy{font-size:58px!important;margin:0!important}.championship h1,.championship h2{margin:8px 0!important}.championship h3{margin:14px 0 7px!important}
+.championship .award-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+.championship .award-list>p,.championship .award-tile{margin:0!important;padding:12px 6px!important;background:#24180d;border:1px solid #80602e;border-radius:10px;font-size:13px!important;overflow-wrap:anywhere}
+.championship>p{margin:8px 0!important;font-size:14px!important}.championship .individual-ranking{margin:10px 0!important}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2115.js'))
+copyfile(css,Path('public/style-2115.css'))
+entry=html.read_text().replace('app-2114.js','app-2115.js').replace('style-2114.css','style-2115.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.4-drinks','guindis-v2.11.5-score').replace('const FILES=[','const FILES=["app-2115.js","style-2115.css",'))

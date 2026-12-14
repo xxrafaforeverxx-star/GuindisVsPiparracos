@@ -630,3 +630,28 @@ entry=html.read_text().replace('style-276.css','style-277.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.6-premium','guindis-v2.7.7-blend').replace('const FILES=[','const FILES=["style-277.css",'))
+
+# V2.8 proportional complete artwork with matching hit regions
+art=Path('home-premium.webp')
+if art.is_file():
+    copyfile(art,Path('public/assets/home-premium.webp'))
+    css.write_text(css.read_text()+"""
+body:has(#app[data-screen=home]){display:grid!important;place-items:center!important;background:linear-gradient(100deg,#310500,#100904 50%,#142b00)!important}
+#app[data-screen=home]{display:block!important;position:relative!important;width:min(100vw,calc(100dvh * 852 / 1846))!important;height:auto!important;aspect-ratio:852/1846!important;padding:0!important;margin:auto!important;background:url('assets/home-premium.webp') center/contain no-repeat!important;overflow:hidden!important}
+#app[data-screen=home]::before,#app[data-screen=home]::after,#app[data-screen=home] .muted{display:none!important}
+#app[data-screen=home] .grid{display:contents!important}
+#app[data-screen=home] button[data-act],#app[data-screen=home] .home-hit{position:absolute!important;opacity:0!important;clip-path:none!important;min-height:0!important;aspect-ratio:auto!important;background:none!important;transform:none!important;z-index:5}
+#app[data-screen=home] button.primary{inset:57.5% auto auto 3%!important;width:94%!important;height:9.7%!important}
+#app[data-screen=home] button[data-act="resume"]{inset:68% auto auto 16%!important;width:68%!important;height:5.7%!important}
+#app[data-screen=home] .grid button:nth-child(1){inset:74.7% auto auto 2.5%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(2){inset:74.7% auto auto 51%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(3){inset:81.7% auto auto 2.5%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(4){inset:81.7% auto auto 51%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] button:focus-visible{opacity:1!important;outline:3px solid white!important}
+""")
+    sw.write_text(sw.read_text().replace('const FILES=[','const FILES=["assets/home-premium.webp",'))
+copyfile(css,Path('public/style-280.css'))
+entry=html.read_text().replace('style-277.css','style-280.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.7-blend','guindis-v2.8-premium').replace('const FILES=[','const FILES=["style-280.css",'))

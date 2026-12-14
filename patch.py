@@ -1379,6 +1379,7 @@ w=sw.read_text().replace('guindis-v3.0.0','guindis-v3.1.0')
 sw.write_text(re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1))
 subprocess.run(['node','--check',str(sw)],check=True)
 
+copyfile(root/'style-3000.css',root/'style-3000-restore.css')
 # V3.1 gameplay visual redesign; existing gameplay handlers untouched
 css.write_text(css.read_text()+"""
 #app[data-screen=play]{background:repeating-conic-gradient(from 10deg at 50% 40%,#ffc5680a 0deg 7deg,transparent 7deg 20deg),radial-gradient(ellipse at 0% 40%,#8d170c 0%,transparent 62%),radial-gradient(ellipse at 100% 40%,#3c6809 0%,transparent 62%),#120905!important;gap:6px;border:1px solid #bc8834;border-radius:12px;padding:8px!important;box-shadow:inset 0 0 0 2px #50300d}
@@ -1433,6 +1434,23 @@ html.write_text(entry)
 (root/'menu-272.html').write_text(entry)
 files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
 w=sw.read_text().replace('guindis-v3.1.0','guindis-v3.1-comparison')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)
+
+# Restore V3.0 as default, retain V3.1 as comparison
+copyfile(root/'style-3100.css',root/'style-3100-preview.css')
+preview=html.read_text().replace('style-3100.css','style-3100-preview.css')
+(root/'preview-3100.html').write_text(preview)
+# Rebuild prior stylesheet from the V3.0 snapshot saved before V3.1.
+copyfile(root/'style-3000-restore.css',root/'style-3000.css')
+entry=html.read_text().replace('style-3100.css','style-3000.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'style-3100.css').unlink()
+(root/'style-3000-restore.css').unlink()
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v3.1.0','guindis-v3.0-compare1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)

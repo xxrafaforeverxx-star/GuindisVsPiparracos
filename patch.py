@@ -1419,3 +1419,20 @@ w=sw.read_text().replace('guindis-v3.1.0','guindis-v3.1-comparison')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+# V3.1 comparison: default original gameplay, separate redesigned preview
+preview=html.read_text()
+(root/'comparar-v31.html').write_text(preview)
+# The original stylesheet is the prefix before the V3.1 gameplay rules.
+full=css.read_text()
+marker='#app[data-screen=play]{background:repeating-conic-gradient(from 10deg'
+assert marker in full
+(root/'style-3000.css').write_text(full[:full.index(marker)])
+entry=preview.replace('style-3100.css','style-3000.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v3.1.0','guindis-v3.1-comparison')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

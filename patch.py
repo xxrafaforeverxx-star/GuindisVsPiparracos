@@ -1274,3 +1274,36 @@ entry=html.read_text().replace('app-2133.js','app-2140.js').replace('101 cartas'
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.13.3','guindis-v2.14.0').replace('length:102','length:107').replace('const FILES=[','const FILES=["app-2140.js",'+','.join('"assets/card-%d.webp"'%n for n in range(103,108))+','))
+
+# V2.15 clean generated publication and rebuild offline cache
+import json
+root=Path('public')
+entry=html.read_text().replace('app-2140.js','app-2150.js').replace('style-2132.css','style-2150.css')
+s=p.read_text()
+# Only the original five legendary cards are legendary.
+s=s.replace('game.current>=96','(game.current>=96&&game.current<=100)')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2150.js')
+copyfile(css,root/'style-2150.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+# Preserve source archives and assets; remove only superseded generated JS/CSS.
+for q in root.iterdir():
+    if re.fullmatch(r'(?:app|style)-[0-9]+\.(?:js|css)',q.name) and q.name not in ('app-2150.js','style-2150.css'):
+        if q.name not in entry and q.name not in s:
+            q.unlink()
+cards={int(q.stem.split('-')[-1]) for q in (root/'assets').glob('card-*.webp')}
+assert cards==set(range(1,108))-{77},cards
+for q in (root/'assets').glob('card-*.webp'):
+    data=q.read_bytes()
+    assert data[:4]==b'RIFF' and data[8:12]==b'WEBP',q
+# Cache actual published files, not accumulated historical references.
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+sw.write_text('const CACHE="guindis-v2.15.0";const FILES='+json.dumps(files)+''';
+self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("guindis-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match("index.html")));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+''')
+subprocess.run(['node','--check',str(sw)],check=True)
+print("V2.15 validated:",len(cards),"cards;",len(files),"offline resources")

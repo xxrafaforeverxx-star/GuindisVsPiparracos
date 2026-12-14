@@ -303,3 +303,33 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=2200','v=2210'))
 sw.write_text(sw.read_text().replace('guindis-v2.2-compact','guindis-v2.2.1-compact'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.3 championship results
+s=p.read_text()
+start=s.index('function finalStats(){')
+end=s.index('function render(){',start)
+s=s[:start]+'''function finalStats(){const a=game.score?.guindi||0,b=game.score?.piparraco||0,battle=game.mode==="battle",winner=!battle||a===b?"neutral":a>b?"guindi":"piparraco";const best=k=>{const r=game.records||[],m=Math.max(0,...r.map(x=>x[k]||0));return m?game.players.filter((_,i)=>r[i]?.[k]===m).map(esc).join(", "):"Sin registro"};const award=(icon,label,value)=>'<div class="award-tile"><span>'+icon+'</span><div><small>'+label+'</small><strong>'+value+'</strong></div></div>';const stat=(label,value)=>'<div class="stat-tile"><b>'+value+'</b><small>'+label+'</small></div>';return '<section class="championship '+winner+'"><div class="confetti" aria-hidden="true">'+Array.from({length:28},(_,i)=>'<i style="--x:'+((i*37)%100)+'%;--d:'+((i%7)*.18)+'s;--r:'+(i*47)+'deg"></i>').join("")+'</div><div class="champ-kicker">★ FIN DE PARTIDA ★</div><div class="champ-trophy">🏆</div><h1>'+(winner==="guindi"?"¡GUINDIS CAMPEONES!":winner==="piparraco"?"¡PIPARRACOS CAMPEONES!":battle?"¡EMPATE!":"¡PARTIDA COMPLETADA!")+'</h1>'+(battle?'<div class="final-score"><div class="red-score"><small>🌶️ GUINDIS</small><b>'+a+'</b></div><strong>VS</strong><div class="green-score"><small>PIPARRACOS 🫑</small><b>'+b+'</b></div></div><h3>♛ PREMIOS DE LA PARTIDA</h3><div class="award-list">'+award("🏆","MVP",best("points"))+award("⚡","Más retos",best("retos"))+award("⚠️","Más infracciones",best("faults"))+'</div>':"")+'<h3>ESTADÍSTICAS</h3><div class="final-stats">'+stat("Cartas reveladas",game.stats?.drawn||0)+stat("Retos puntuados",game.stats?.completed||0)+stat("Comodines usados",game.stats?.wildUsed||0)+stat("Reglas activas",game.rules.length)+'</div>'+btn("VOLVER AL INICIO","home","primary")+'</section>'}'''+s[end:]
+s=s.replace('V2.2.1','V2.3')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.championship{position:relative;overflow:hidden;padding:14px 10px 12px;border:2px solid #d6a64b;border-radius:22px;background:radial-gradient(ellipse at 50% 12%,#6e4a1755,transparent 45%),linear-gradient(160deg,#20140a,#090705 65%);box-shadow:0 0 25px #e6aa3033;isolation:isolate;text-align:center}
+.championship.piparraco{background:radial-gradient(ellipse at 50% 12%,#638e2366,transparent 55%),#0c1007}
+.championship.guindi{background:radial-gradient(ellipse at 50% 12%,#b22c2266,transparent 55%),#160806}
+.champ-kicker{color:#e8bc66;font-size:11px;letter-spacing:.2em;font-weight:900}
+.champ-trophy{font-size:76px;line-height:1.15;filter:drop-shadow(0 0 18px #ffca42);animation:trophy-in .7s ease-out both}
+@keyframes trophy-in{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:scale(1);opacity:1}}
+#app .championship h1{font-family:Impact,'Arial Narrow',sans-serif;font-style:italic;font-size:clamp(23px,6vw,34px);line-height:1.05;color:#ffdc81;text-shadow:0 3px #68400c;margin:8px 0 14px}
+.final-score{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;gap:5px}
+.final-score>div{border:2px solid #d8aa50;border-radius:12px;padding:8px 2px;display:grid;gap:3px}
+.red-score{background:linear-gradient(#a3231b,#410a08)}.green-score{background:linear-gradient(#527d18,#1a2e08)}
+.final-score b{font-size:38px;line-height:1;color:#ffe4a0}.final-score small{font-size:10px;font-weight:900}
+.championship h3{font-size:11px;letter-spacing:.12em;color:#e9bf70;margin:16px 0 7px}
+.award-list{display:grid;gap:5px}.award-tile{display:flex;align-items:center;gap:10px;text-align:left;background:#ffffff08;border:1px solid #87652e;border-radius:10px;padding:7px 10px}.award-tile>span{font-size:25px}.award-tile div{display:grid;gap:2px;min-width:0}.award-tile small,.stat-tile small{font-size:11px;color:#d9c8a9}.award-tile strong{font-size:16px;color:#ffe2a0;overflow-wrap:anywhere}
+.final-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.stat-tile{display:grid;gap:2px;background:#ffffff08;border:1px solid #765a30;border-radius:9px;padding:8px 3px}.stat-tile b{font-size:23px;color:#ffe1a0}
+.championship .primary{width:100%;font-size:18px;min-height:44px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}.confetti i{position:absolute;left:var(--x);top:-12px;width:7px;height:12px;background:#ffd36b;animation:confetti-fall 2.8s var(--d) ease-in both}.confetti i:nth-child(3n){background:#91cf32}.confetti i:nth-child(3n + 1){background:#ef4933}@keyframes confetti-fall{to{transform:translateY(650px) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.champ-trophy{animation:none}}
+""")
+html.write_text(html.read_text().replace('v=2210','v=2300'))
+sw.write_text(sw.read_text().replace('guindis-v2.2.1-compact','guindis-v2.3-results'))
+subprocess.run(['node','--check',str(p)],check=True)

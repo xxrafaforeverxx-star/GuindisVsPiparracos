@@ -132,3 +132,30 @@ button.primary{background:linear-gradient(175deg,#ef3d22,#a50b08 42%,#620300 55%
 html.write_text(html.read_text().replace('v=1500','v=1600'))
 sw.write_text(sw.read_text().replace('guindis-v1.5-premium','guindis-v1.6-premium').replace('const FILES=[','const FILES=["assets/premium-bg.svg",'))
 p.write_text(p.read_text().replace('V1.5','V1.6'))
+
+# V1.7: player character selection
+s=p.read_text()
+s=s.replace("let names=['','','',''],","let teams=[],names=['','','',''],")
+s=s.replace('names=s.names||names;','names=s.names||names;teams=Array.isArray(s.teams)?s.teams:[];')
+s=s.replace('JSON.stringify({names,game,sound,music})','JSON.stringify({names,game,sound,music,teams})')
+s=s.replace('function start(){game={players:', 'function start(){game={teams:names.map((_,i)=>teams[i]||"guindi"),players:')
+s=s.replace('names.map((n,i)=>`<input','names.map((n,i)=>`<div class="player-choice"><input')
+s=s.replace('aria-label="Jugador ${i+1}">`).join', 'aria-label="Jugador ${i+1}"><div class="team-choice" role="group" aria-label="Personaje del jugador ${i+1}"><button type="button" data-act="team:${i}:guindi" aria-pressed="${(teams[i]||"guindi")==="guindi"}">🌶️ Guindi</button><button type="button" data-act="team:${i}:piparraco" aria-pressed="${teams[i]==="piparraco"}">🫑 Piparraco</button></div></div>`).join')
+s=s.replace("if(a==='plus'&&", "if(a.startsWith('team:')){const [,i,t]=a.split(':');teams[+i]=t;save();render();return}if(a==='plus'&&")
+s=s.replace("names.pop();save()", "names.pop();teams.length=names.length;save()")
+s=s.replace('${esc(game.players[game.turn])}</h1>', '${game.teams?.[game.turn]==="piparraco"?"🫑":"🌶️"} ${esc(game.players[game.turn])}</h1>')
+s=s.replace('V1.6','V1.7')
+assert 'data-act="team:' in s and 'teams:names.map' in s and 'let teams=[]' in s
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.player-choice{display:grid;gap:6px;padding:8px;border:1px solid #986523;border-radius:15px;background:#100b08}
+.player-choice input{width:100%;box-sizing:border-box}
+.team-choice{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.team-choice button{font-family:inherit;font-size:12px;min-height:36px;padding:5px;opacity:.65}
+.team-choice button[aria-pressed=true]{opacity:1;border-color:#ffd36b;box-shadow:0 0 9px #ffbd4266}
+.team-choice button:first-child[aria-pressed=true]{background:linear-gradient(#a82420,#4d0908)}
+.team-choice button:last-child[aria-pressed=true]{background:linear-gradient(#497c15,#172d08)}
+""")
+html.write_text(html.read_text().replace('v=1600','v=1700'))
+sw.write_text(sw.read_text().replace('guindis-v1.6-premium','guindis-v1.7-teams'))
+subprocess.run(['node','--check',str(p)],check=True)

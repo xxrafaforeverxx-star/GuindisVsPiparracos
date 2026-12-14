@@ -350,6 +350,7 @@ p.write_text(p.read_text().replace('V2.3','V2.3.1'))
 # V2.4: two identical coin duel cards, enabled when artwork is uploaded
 from shutil import copyfile
 duel=Path('duelo-de-duros.webp')
+assert duel.is_file(), 'Falta la ilustracion Duelo de duros'
 if duel.is_file():
     for n in (101,102):
         copyfile(duel,Path('public/assets')/f'card-{n}.webp')
@@ -358,9 +359,11 @@ if duel.is_file():
     s=s.replace('const cat=id=>','const cat=id=>id>=101?"Reto":')
     s=s.replace('game.current>=96','(game.current>=96&&game.current<=100)')
     s=s.replace('99 cartas','101 cartas').replace('99 CARTAS','101 CARTAS')
+    s=s.replace('Las 99','Las 101')
+    assert 'length:102' in s and 'id>=101?"Reto":' in s
     p.write_text(s)
     w=sw.read_text().replace('length:100','length:102').replace('const FILES=[','const FILES=["assets/card-101.webp","assets/card-102.webp",')
-    sw.write_text(w.replace('guindis-v2.3.1-setup','guindis-v2.4-duel'))
+    sw.write_text(w.replace('guindis-v2.3.1-setup','guindis-v2.4-duel').replace('guindis-v2.3.1-results','guindis-v2.4-duel'))
     html.write_text(html.read_text().replace('v=2310','v=2400'))
     assert len(list(Path('public/assets').glob('card-*.webp')))==101
     subprocess.run(['node','--check',str(p)],check=True)

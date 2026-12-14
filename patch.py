@@ -1350,3 +1350,31 @@ w=sw.read_text().replace('guindis-v2.15.0','guindis-v3.0.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+# V3.1 gameplay visual theme; no scoring or game logic changes
+css.write_text(css.read_text()+"""
+#app[data-screen=play]{background:repeating-conic-gradient(from 8deg at 50% 40%,#ffffff07 0deg 8deg,transparent 8deg 20deg),radial-gradient(ellipse at 0% 40%,#77150c,transparent 65%),radial-gradient(ellipse at 100% 40%,#365c0b,transparent 65%),#130b06!important;border:2px solid #d5a74e;border-radius:15px;box-shadow:inset 0 0 0 2px #51300e;padding:8px!important;gap:6px}
+#app[data-screen=play] .play-tools,#app[data-screen=play] .bar:has(.header-score){background:linear-gradient(180deg,#30200e,#100a05)!important;border:1px solid #bd8c38;border-radius:10px;padding:5px!important}
+#app[data-screen=play] .header-score{background:linear-gradient(#35230e,#120b05);border:1px solid #f4c96b;box-shadow:inset 0 0 0 1px #704511;padding:4px}
+#app[data-screen=play] .header-score-title{font:italic 900 11px Impact,sans-serif;letter-spacing:1px;color:#ffe4a0}
+#app[data-screen=play] .header-score-player{border:1px solid #e8b34e;background:linear-gradient(#9c2819,#3b0805);border-radius:6px;color:#fff4d6;text-shadow:1px 2px #000}
+#app[data-screen=play] .header-score-player.green{background:linear-gradient(#548c1b,#183707)}
+#app[data-screen=play] .team-header .header-score-player b{font:900 28px Impact,sans-serif;color:#ffe18a}
+#app[data-screen=play] .stage{filter:drop-shadow(0 5px 9px #0009);margin:5px auto!important}
+#app[data-screen=play] .stage img{border-radius:9px}
+#app[data-screen=play] button{border:2px solid #e9b653!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #80501c,0 3px 0 #3b210b!important;background:linear-gradient(#70301a,#271009 50%,#421b0c)!important;color:#fff4d6!important;text-shadow:1px 2px #180a03;font-weight:900}
+#app[data-screen=play] button.primary,#app[data-screen=play] button[data-act="draw"]{background:linear-gradient(#a82a1b,#5a1009 52%,#851a10)!important}
+#app[data-screen=play] button[data-act^="score:2"],#app[data-screen=play] button[data-act="arena"]{background:linear-gradient(#548a1b,#1b3908)!important}
+#app[data-screen=play] button:active{transform:translateY(2px);filter:brightness(1.15)}
+#app[data-screen=play] details{border:1px solid #a87a31;border-radius:8px;background:#1b1009dd}
+@media(prefers-reduced-motion:reduce){#app[data-screen=play] button{transition:none!important}}
+""")
+copyfile(css,root/'style-3100.css')
+entry=html.read_text().replace('style-3000.css','style-3100.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+if 'style-3000.css' not in entry:(root/'style-3000.css').unlink()
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v3.0.0','guindis-v3.1.0')
+sw.write_text(re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1))
+subprocess.run(['node','--check',str(sw)],check=True)

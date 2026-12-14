@@ -1106,3 +1106,24 @@ entry=html.read_text().replace('app-2120.js','app-2121.js')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.12.0','guindis-v2.12.1').replace('const FILES=[','const FILES=["app-2121.js",'))
+
+# V2.12.2 team target dropdown
+s=p.read_text()
+old="mode==='battle'?'<h3>Objetivo de puntos</h3>'+[15,30,50,0].map(n=>btn((target===n?'✓ ':'')+(n?n+' puntos':'Libre'),'target:'+n)).join('')"
+assert old in s
+s=s.replace(old,"mode==='battle'?teamTargetMenu()")
+s=s.replace('15, 30, 50 puntos','15, 20, 30 puntos')
+s+='''
+function teamTargetMenu(){
+ if(![15,20,30,0].includes(target))target=15;
+ return '<h3>Objetivo por equipos</h3><select class="classic-target" id="team-target" aria-label="Puntos para ganar por equipos">'+[15,20,30,0].map(n=>'<option value="'+n+'" '+(n===target?'selected':'')+'>'+(n?n+' puntos':'Partida libre')+'</option>').join("")+'</select><p class="muted">Gana el primer equipo que alcance el objetivo.</p>';
+}
+document.addEventListener("change",e=>{if(e.target.id==="team-target"){const n=Number(e.target.value);if([15,20,30,0].includes(n)){target=n;save();}}});
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2122.js'))
+entry=html.read_text().replace('app-2121.js','app-2122.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.12.1','guindis-v2.12.2').replace('const FILES=[','const FILES=["app-2122.js",'))

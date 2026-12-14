@@ -534,3 +534,17 @@ entry=re.sub(r'style\.css(?:\?[^"\x27\s]*)?', 'style-272.css', entry)
 Path('public/menu-272.html').write_text(entry)
 html.write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.1-home','guindis-v2.7.2-home').replace('const FILES=[','const FILES=["app-272.js","style-272.css","menu-272.html",'))
+
+# V2.7.3 fit full artwork into the visible mobile viewport
+css.write_text(css.read_text()+"""
+html:has(#app[data-screen=home]),body:has(#app[data-screen=home]){height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#app[data-screen=home]{height:100dvh!important;max-height:100dvh!important;min-height:0!important;aspect-ratio:auto!important;width:100%!important;max-width:480px;box-shadow:none!important;filter:none!important;opacity:1!important;isolation:isolate;background-size:100% 100%!important}
+#app[data-screen=home]::before,#app[data-screen=home]::after,body:has(#app[data-screen=home])::before,body:has(#app[data-screen=home])::after{display:none!important;content:none!important}
+#app[data-screen=home] button:not(:focus-visible){opacity:0!important;box-shadow:none!important}
+""")
+copyfile(css,Path('public/style-273.css'))
+copyfile(p,Path('public/app-273.js'))
+entry=html.read_text().replace('style-272.css','style-273.css').replace('app-272.js','app-273.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.2-home','guindis-v2.7.3-home').replace('const FILES=[','const FILES=["app-273.js","style-273.css",'))

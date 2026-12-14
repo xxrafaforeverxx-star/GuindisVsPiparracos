@@ -701,3 +701,13 @@ entry=html.read_text().replace('style-282.css','style-283.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.8.2-natural','guindis-v2.8.3-edges').replace('const FILES=[','const FILES=["style-283.css",'))
+
+# V2.9 non-destructive display enhancement for original cards only
+css.write_text(css.read_text()+"""
+img[src*="assets/card-"]:not([src*="card-101.webp"]):not([src*="card-102.webp"]){filter:brightness(1.13) contrast(1.045) saturate(1.13)!important;image-rendering:auto}
+""")
+copyfile(css,Path('public/style-290.css'))
+entry=html.read_text().replace('style-283.css','style-290.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.8.3-edges','guindis-v2.9-cards').replace('const FILES=[','const FILES=["style-290.css",'))

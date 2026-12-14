@@ -691,3 +691,13 @@ entry=html.read_text().replace('style-281.css','style-282.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.8.1-edges','guindis-v2.8.2-natural').replace('const FILES=[','const FILES=["style-282.css",'))
+
+# V2.8.3 conceal stray edge ornaments without resizing central artwork
+css.write_text(css.read_text()+"""
+#app[data-screen=home]::after{display:block!important;content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;z-index:3!important;background:linear-gradient(to right,#260400 0%,transparent 1.6%,transparent 98.4%,#071b02 100%)!important;border-radius:inherit}
+""")
+copyfile(css,Path('public/style-283.css'))
+entry=html.read_text().replace('style-282.css','style-283.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.8.2-natural','guindis-v2.8.3-edges').replace('const FILES=[','const FILES=["style-283.css",'))

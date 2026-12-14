@@ -747,3 +747,47 @@ entry=html.read_text().replace('app-275.js','app-2100.js').replace('style-290.cs
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.9-cards','guindis-v2.10-legend').replace('const FILES=[','const FILES=["app-2100.js","style-2100.css",'))
+
+# V2.11 individual competitive classic mode
+s=p.read_text()
+s=s.replace('Batalla por equipos','Guindis vs Piparracos')
+s=s.replace('if(game.mode!=="battle")return;','')
+s=s.replace('game.mode==="battle"?battleControls():""','battleControls()')
+s=s.replace("game.mode==='battle'?battleControls():''","battleControls()")
+s=s.replace('game.mode==="battle"?','game.mode==="battle"?') 
+s=re.sub(r'\(game\.mode\s*===\s*["\x27]battle["\x27]\s*\?\s*battleControls\(\)\s*:\s*["\x27]["\x27]\)', 'battleControls()',s)
+s=s.replace("mode==='battle'?'<h3>Objetivo de puntos</h3>'","(mode==='battle'||mode==='classic')?'<h3>Objetivo de puntos</h3>'")
+s=s.replace('game.score[team]+=delta;','if(game.mode==="battle")game.score[team]+=delta;')
+s=s.replace('game.score[t]+=3;','if(game.mode==="battle")game.score[t]+=3;')
+s=s.replace('game.score[team]>=game.target','(game.mode==="battle"?game.score[team]:game.records[i].points)>=game.target')
+s=s.replace('game.score[t]>=game.target','(game.mode==="battle"?game.score[t]:game.records[i].points)>=game.target')
+s=s.replace('scoreFlash={team,delta}','scoreFlash={team,delta,player:i}').replace('scoreFlash={team:t,delta:3}','scoreFlash={team:t,delta:3,player:i}')
+s=s.replace('function scoreStrip(){','function scoreStrip(){if(game.mode!=="battle")return individualRanking();')
+s=s.replace('let el=app.querySelector(".score-strip span:"','let el=game.mode!=="battle"?app.querySelector(".individual-ranking [data-rank-player=\\""+f.player+"\\"]"):app.querySelector(".score-strip span:"')
+s=s.replace('function finalStats(){','function finalStats(){if(game.mode!=="battle")return individualFinal();')
+s+='''
+function individualRanking(){
+ const rows=game.players.map((name,i)=>({name,i,points:game.records?.[i]?.points||0})).sort((a,b)=>b.points-a.points||a.i-b.i);
+ return '<div class="individual-ranking"><h3>CLASIFICACIÓN INDIVIDUAL</h3>'+rows.map((r,j)=>'<div data-rank-player="'+r.i+'" class="'+(r.i===game.turn?'active-rank':'')+'"><span>'+ (j+1)+'. '+esc(r.name)+'</span><b>'+r.points+' pts</b></div>').join("")+'</div>';
+}
+function individualFinal(){
+ const rows=game.players.map((name,i)=>({name,points:game.records?.[i]?.points||0})).sort((a,b)=>b.points-a.points);
+ const best=k=>{const m=Math.max(0,...game.players.map((_,i)=>game.records?.[i]?.[k]||0));return m?game.players.filter((_,i)=>game.records?.[i]?.[k]===m).map(esc).join(", "):"Sin registro"};
+ const winners=rows.filter(r=>r.points===rows[0].points).map(r=>esc(r.name)).join(", ");
+ return '<section class="championship neutral"><div class="champ-trophy">🏆</div><h1>'+(rows.filter(r=>r.points===rows[0].points).length>1?'¡EMPATE!':'¡CAMPEÓN!')+'</h1><h2>'+winners+'</h2>'+individualRanking()+'<h3>PREMIOS DE LA PARTIDA</h3><div class="award-list"><p>🏆 MVP: '+winners+'</p><p>⚡ Más retos: '+best("retos")+'</p><p>⚠ Más infracciones: '+best("faults")+'</p></div><p>Cartas reveladas: '+(game.stats?.drawn||0)+'</p><p>Retos puntuados: '+(game.stats?.completed||0)+'</p><p>Comodines usados: '+(game.stats?.wildUsed||0)+'</p>'+btn("VOLVER AL INICIO","home","primary")+'</section>';
+}
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.individual-ranking{border:1px solid #cba14a;border-radius:14px;background:#160e08;padding:8px 12px;color:#ffe7ac;margin:6px 0}
+.individual-ranking h3{font-size:13px;margin:3px 0 6px;text-align:center}
+.individual-ranking>div{display:flex;justify-content:space-between;align-items:center;position:relative;padding:5px 8px;border-radius:8px;font-size:14px}
+.individual-ranking .active-rank{background:#53320e}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2110.js'))
+copyfile(css,Path('public/style-2110.css'))
+entry=html.read_text().replace('app-2100.js','app-2110.js').replace('style-2100.css','style-2110.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.10-legend','guindis-v2.11-classic').replace('const FILES=[','const FILES=["app-2110.js","style-2110.css",'))

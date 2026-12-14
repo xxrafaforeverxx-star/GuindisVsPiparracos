@@ -1146,3 +1146,39 @@ entry=html.read_text().replace('app-2122.js','app-2123.js').replace('style-2120.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.12.2','guindis-v2.12.3').replace('const FILES=[','const FILES=["app-2123.js","style-2123.css",'))
+
+# V2.13 dedicated duel category
+s=p.read_text()
+assert 'const cat=id=>' in s
+s=s.replace('const cat=id=>','const cat=id=>[32,33,43,47,101,102].includes(id)?"Duelo":',1)
+a=s.index('function battleControls(){')
+b=s.index('function extras(){',a)
+part=s[a:b]
+start=part.index('c==="Reto"?')
+end=part.index(':c==="Acción gamberra"',start)
+part=part[:start]+'''c==="Duelo"?btn("⚔ Iniciar duelo","arena")+btn("Pasar duelo −1","score:-1:pass"):c==="Reto"?btn("Reto superado +2","score:2:reto")+btn("Reto fallido −1","score:-1:failed")+btn("Pasar reto −1","score:-1:pass")'''+part[end:]
+s=s[:a]+part+s[b:]
+s=s.replace('function duelArena(){if(!game||game.scored)return;','function duelArena(){if(!game||game.scored||cat(game.current)!=="Duelo")return;')
+s=s.replace('filter(i=>i!==first);if(!rivals.length)return;','filter(i=>i!==first&&(game.mode!=="battle"||game.teams?.[i]!==game.teams?.[first]));if(!rivals.length){alert("No hay rivales disponibles del equipo contrario.");return;}')
+s=s.replace('Duelo ganado</span>','Duelo ganado (solo cartas Duelo)</span>')
+s+='''
+function markDuelCard(){
+ if(app.dataset.screen!=="play"||!game?.current||cat(game.current)!=="Duelo")return;
+ if(app.querySelector(".duel-category-label"))return;
+ const label=document.createElement("div");label.className="duel-category-label";label.textContent="⚔ DUELO";
+ const image=app.querySelector('img[src*="card-'+game.current+'."]');
+ if(image)image.before(label);
+}
+new MutationObserver(markDuelCard).observe(app,{childList:true});
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.duel-category-label{background:linear-gradient(120deg,#30134e,#702d96,#30134e);color:#ffe3a0;border:1px solid #d5aa52;border-radius:8px;text-align:center;font-weight:900;letter-spacing:2px;padding:4px 12px;margin:3px auto;width:max-content}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2130.js'))
+copyfile(css,Path('public/style-2130.css'))
+entry=html.read_text().replace('app-2123.js','app-2130.js').replace('style-2123.css','style-2130.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.12.3','guindis-v2.13.0').replace('const FILES=[','const FILES=["app-2130.js","style-2130.css",'))

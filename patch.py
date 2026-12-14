@@ -548,3 +548,20 @@ entry=html.read_text().replace('style-272.css','style-273.css').replace('app-272
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.2-home','guindis-v2.7.3-home').replace('const FILES=[','const FILES=["app-273.js","style-273.css",'))
+
+# V2.7.4 proportional artwork, independent responsive controls
+css.write_text(css.read_text()+"""
+#app[data-screen=home]{display:flex!important;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 12px 10px!important;background:linear-gradient(115deg,#390900,#080705 48%,#193900)!important}
+#app[data-screen=home]::before{display:block!important;content:""!important;position:relative;flex:1 1 0;min-height:0;width:100%;background:url('assets/home-menu.webp') center top / auto 166.6667% no-repeat;pointer-events:none}
+#app[data-screen=home] button[data-act],#app[data-screen=home] .home-hit{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:40px!important;opacity:1!important;flex-shrink:0;margin:0!important;padding:5px 8px!important;box-shadow:none!important;font-size:clamp(13px,4vw,19px)}
+#app[data-screen=home] button.primary{min-height:48px!important}
+#app[data-screen=home] .grid{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;margin:0!important;flex-shrink:0}
+#app[data-screen=home] .grid button{min-height:42px!important;flex-direction:row}
+#app[data-screen=home] .grid i{font-size:20px}
+#app[data-screen=home] .muted{display:block!important;font-size:11px;margin:0!important;text-align:center;flex-shrink:0}
+""")
+copyfile(css,Path('public/style-274.css'))
+entry=html.read_text().replace('style-273.css','style-274.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.3-home','guindis-v2.7.4-home').replace('const FILES=[','const FILES=["style-274.css",'))

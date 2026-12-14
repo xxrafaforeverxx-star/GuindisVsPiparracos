@@ -816,3 +816,28 @@ entry=html.read_text().replace('app-2110.js','app-2111.js').replace('style-2110.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11-classic','guindis-v2.11.1-target').replace('const FILES=[','const FILES=["app-2111.js","style-2111.css",'))
+
+# V2.11.2 scoring explanation in main rules screen
+s=p.read_text()
+s+='''
+function scoringHelp(){
+return '<section class="scoring-help"><h2>Sistema de puntos</h2><p>En Clásico compites individualmente. En Guindis vs Piparracos los puntos cuentan también para tu equipo.</p><div><span>Reto superado</span><b>+2</b></div><div><span>Duelo ganado</span><b>+3</b></div><div><span>Acción gamberra realizada</span><b>+2</b></div><div><span>Reto pasado o incumplimiento</span><b class="negative">−1</b></div><div><span>Bebida, Yo nunca y cartas especiales</span><b>0</b></div><h3>Cómo ganar</h3><p>Clásico: el primer jugador que alcance el objetivo elegido (10–20 puntos) gana. Guindis vs Piparracos: gana el equipo que alcance el objetivo seleccionado (15, 30 o 50 puntos); en partida libre se compara el marcador al finalizar.</p><h3>Premios</h3><p>Al terminar se muestra la clasificación, el MVP y los jugadores con más retos e infracciones. En los duelos, los 3 puntos corresponden al ganador.</p></section>';
+}
+function attachScoringHelp(){
+ if(app.dataset.screen!=="help"||app.querySelector(".scoring-help"))return;
+ app.insertAdjacentHTML("beforeend",scoringHelp());
+}
+new MutationObserver(attachScoringHelp).observe(app,{childList:true,attributes:true,attributeFilter:["data-screen"]});
+attachScoringHelp();
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.scoring-help{margin:12px 0;padding:16px;border:1px solid #cba14a;border-radius:16px;background:#180f09;color:#ffe8b5;text-align:left}.scoring-help h2,.scoring-help h3{color:#ffd477}.scoring-help p{line-height:1.45;font-size:15px}.scoring-help>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #60471e}.scoring-help b{color:#a7e66c;white-space:nowrap}.scoring-help b.negative{color:#ff7777}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2112.js'))
+copyfile(css,Path('public/style-2112.css'))
+entry=html.read_text().replace('app-2111.js','app-2112.js').replace('style-2111.css','style-2112.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.1-target','guindis-v2.11.2-help').replace('const FILES=[','const FILES=["app-2112.js","style-2112.css",'))

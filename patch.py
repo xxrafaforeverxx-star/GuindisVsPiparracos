@@ -504,3 +504,15 @@ if home_art.is_file():
     sw.write_text(sw.read_text().replace('const FILES=[','const FILES=["assets/home-menu.webp",'))
 html.write_text(html.read_text().replace('v=2620','v=2700'))
 sw.write_text(sw.read_text().replace('guindis-v2.6.2-portraits','guindis-v2.7-home'))
+
+# V2.7.1 explicitly bind screen and map home buttons by visible labels
+s=p.read_text()
+s=s.replace('app.innerHTML=h;', '''app.dataset.screen=screen;app.innerHTML=h;if(screen==="home"){const slots=[["continuar",22,69,56,6],["jugar",5,60,90,8.5],["jugadores",3,75.5,46,7],["cartas",51,75.5,46,7],["reglas",3,83,46,7],["ajustes",51,83,46,7]];app.querySelectorAll("button").forEach(b=>{let label=b.textContent.toLowerCase();let slot=slots.find(x=>label.includes(x[0]));if(slot){let [,x,y,w,h]=slot;Object.assign(b.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});b.classList.add("home-hit")}})}''')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=home] .home-hit{position:absolute!important;opacity:0!important;z-index:5;min-height:0!important;margin:0!important}
+#app[data-screen=home] .home-hit:focus-visible{opacity:1!important}
+""")
+html.write_text(html.read_text().replace('v=2700','v=2710'))
+sw.write_text(sw.read_text().replace('guindis-v2.7-home','guindis-v2.7.1-home'))
+subprocess.run(['node','--check',str(p)],check=True)

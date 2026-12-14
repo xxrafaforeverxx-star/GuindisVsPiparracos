@@ -1047,3 +1047,44 @@ entry=html.read_text().replace('app-21110.js','app-21111.js')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.10-home','guindis-v2.11.11-duel').replace('const FILES=[','const FILES=["app-21111.js",'))
+
+# V2.12 undo, arena motion and synthesized effects
+s=p.read_text()
+s+='''
+let undoGame=null,undoAfter=null,undoAudio=null;
+function gameTone(kind){
+ if(!sound)return;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;undoAudio??=new C();undoAudio.resume().catch(()=>{});const notes={up:[523,659,784],down:[392,262],duel:[196,294,392,587],win:[523,659,784,1047]}[kind]||[];notes.forEach((hz,i)=>{const o=undoAudio.createOscillator(),g=undoAudio.createGain(),t=undoAudio.currentTime+i*.11;o.type="triangle";o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12*(typeof volFX==="number"?volFX:1),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.23);o.connect(g);g.connect(undoAudio.destination);o.start(t);o.stop(t+.24)})}catch(e){}
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||!game)return;
+ if(b.classList.contains("undo-action")){e.preventDefault();e.stopImmediatePropagation();if(undoGame&&JSON.stringify(game)===undoAfter){game=JSON.parse(undoGame);undoGame=null;undoAfter=null;screen="play";save();render()}return}
+ const a=b.dataset.act||"",winner=b.dataset.winner!==undefined;
+ if(a==="arena")gameTone("duel");
+ if(!winner&&!a.startsWith("score:")&&a!=="fault"&&a!=="wild-use")return;
+ const before=JSON.stringify(game),old=(game.records||[]).reduce((n,r)=>n+(r.points||0),0);
+ queueMicrotask(()=>{if(!game)return;const after=JSON.stringify(game);if(before===after)return;undoGame=before;undoAfter=after;const now=(game.records||[]).reduce((n,r)=>n+(r.points||0),0);gameTone(!game.current?"win":now<old?"down":"up");mountUndo()});
+},true);
+function mountUndo(){if(!game||!undoGame||JSON.stringify(game)!==undoAfter||app.querySelector(".undo-action"))return;const b=document.createElement("button");b.className="undo-action";b.textContent="↶ Deshacer última acción";app.append(b)}
+new MutationObserver(mountUndo).observe(app,{childList:true});
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.undo-action{display:block;margin:8px auto;padding:9px 16px!important;font-size:13px!important;border-radius:12px!important}
+.arena[open]{animation:arenaEnter .35s ease-out}
+.arena[open] .arena-versus>div:first-child{animation:arenaLeft .55s ease-out}
+.arena[open] .arena-versus>div:last-child{animation:arenaRight .55s ease-out}
+.arena[open] .arena-versus>b{animation:arenaPulse 1s ease-in-out infinite alternate;color:#ffd675;text-shadow:0 0 15px #ff9e00}
+@keyframes arenaEnter{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes arenaLeft{from{opacity:0;transform:translateX(-35px)}to{opacity:1;transform:translateX(0)}}
+@keyframes arenaRight{from{opacity:0;transform:translateX(35px)}to{opacity:1;transform:translateX(0)}}
+@keyframes arenaPulse{to{transform:scale(1.15);text-shadow:0 0 24px #ffcf44}}
+@media(prefers-reduced-motion:reduce){.arena,.arena *{animation:none!important}}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2120.js'))
+copyfile(css,Path('public/style-2120.css'))
+entry=html.read_text().replace('app-21111.js','app-2120.js').replace('style-21110.css','style-2120.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.11-duel','guindis-v2.12.0').replace('const FILES=[','const FILES=["app-2120.js","style-2120.css",'))

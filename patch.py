@@ -1209,3 +1209,29 @@ entry=html.read_text().replace('app-2130.js','app-2131.js').replace('style-2130.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.13.0','guindis-v2.13.1').replace('const FILES=[','const FILES=["app-2131.js","style-2131.css",'))
+
+# V2.13.2 apply duel artwork in gallery and play
+s=p.read_text()
+a=s.index('function markDuelCard(){')
+b=s.index('markDuelCard();',a)+len('markDuelCard();')
+s=s[:a]+'''function markDuelCard(){
+ for(const image of app.querySelectorAll('img[src*="card-"]')){
+ const match=image.getAttribute("src").match(/card-([0-9]+)[.]/);
+ if(!match||cat(Number(match[1]))!=="Duelo"||image.parentElement.classList.contains("duel-art"))continue;
+ const wrap=document.createElement("div");wrap.className="duel-art";image.before(wrap);wrap.append(image);
+ const label=document.createElement("span");label.className="duel-art-title";label.textContent="DUELO";wrap.append(label);
+ }
+}
+new MutationObserver(markDuelCard).observe(app,{childList:true,subtree:true});
+markDuelCard();'''+s[b:]
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.duel-art-title{top:2.2%;left:35%;width:30%;height:6.7%;font-size:clamp(8px,4.7vw,32px);background:linear-gradient(#a5231c,#77100d);text-shadow:2px 2px #17100a,-1px -1px #17100a}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2132.js'))
+copyfile(css,Path('public/style-2132.css'))
+entry=html.read_text().replace('app-2131.js','app-2132.js').replace('style-2131.css','style-2132.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.13.1','guindis-v2.13.2').replace('const FILES=[','const FILES=["app-2132.js","style-2132.css",'))

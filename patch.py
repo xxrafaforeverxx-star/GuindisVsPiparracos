@@ -1010,3 +1010,22 @@ entry=html.read_text().replace('app-2118.js','app-2119.js').replace('style-2118.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.8-rules','guindis-v2.11.9-header').replace('const FILES=[','const FILES=["app-2119.js","style-2119.css",'))
+
+# V2.11.10 polished home navigation
+s=p.read_text()
+s=s.replace('const el=document.createElement("div");el.className="header-score";','''const home=bar.querySelector('button[data-act="home"]')||bar.querySelector("button");
+ if(home){home.classList.add("premium-home");home.setAttribute("aria-label","Volver al inicio");home.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" fill="currentColor" stroke="#fff0b0" stroke-width=".6" stroke-linejoin="round"/></svg><span>INICIO</span>';}
+ const el=document.createElement("div");el.className="header-score";''')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=play] button.premium-home{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:49px;min-height:49px;padding:5px 7px!important;border-radius:12px!important;color:#ffd675!important;background:linear-gradient(160deg,#493017,#100b06 70%)!important;border:2px solid #d5a74e!important;box-shadow:inset 0 1px 2px #fff3a455,0 3px 8px #0008!important}
+.premium-home svg{display:block;flex-shrink:0;filter:drop-shadow(0 1px 2px #000)}
+.premium-home span{font-size:9px;line-height:1;font-weight:900;letter-spacing:.6px}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-21110.js'))
+copyfile(css,Path('public/style-21110.css'))
+entry=html.read_text().replace('app-2119.js','app-21110.js').replace('style-2119.css','style-21110.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.9-header','guindis-v2.11.10-home').replace('const FILES=[','const FILES=["app-21110.js","style-21110.css",'))

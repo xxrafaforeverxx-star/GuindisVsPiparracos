@@ -1182,3 +1182,30 @@ entry=html.read_text().replace('app-2123.js','app-2130.js').replace('style-2123.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.12.3','guindis-v2.13.0').replace('const FILES=[','const FILES=["app-2130.js","style-2130.css",'))
+
+# V2.13.1 integrate duel label into card artwork display
+s=p.read_text()
+a=s.index('function markDuelCard(){')
+b=s.index('new MutationObserver(markDuelCard).observe(app,{childList:true});',a)+len('new MutationObserver(markDuelCard).observe(app,{childList:true});')
+s=s[:a]+'''function markDuelCard(){
+ if(app.dataset.screen!=="play"||!game?.current||cat(game.current)!=="Duelo")return;
+ const image=app.querySelector('img[src*="card-'+game.current+'."]');
+ if(!image||image.parentElement.classList.contains("duel-art"))return;
+ const wrap=document.createElement("div");wrap.className="duel-art";image.before(wrap);wrap.append(image);
+ const label=document.createElement("span");label.className="duel-art-title";label.textContent="DUELO";wrap.append(label);
+}
+new MutationObserver(markDuelCard).observe(app,{childList:true});
+markDuelCard();'''+s[b:]
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.duel-art{position:relative;display:table;margin:0 auto;max-width:100%;line-height:0}
+.duel-art>img{display:block;margin:0!important}
+.duel-art-title{position:absolute;top:2.1%;left:33%;width:34%;height:6.5%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#8c2119,#47110d);color:#fff8df;font-family:Impact,'Arial Narrow',sans-serif;font-weight:900;font-style:italic;font-size:clamp(12px,3.8dvh,26px);line-height:1;text-shadow:1px 2px #24100a;pointer-events:none}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2131.js'))
+copyfile(css,Path('public/style-2131.css'))
+entry=html.read_text().replace('app-2130.js','app-2131.js').replace('style-2130.css','style-2131.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.13.0','guindis-v2.13.1').replace('const FILES=[','const FILES=["app-2131.js","style-2131.css",'))

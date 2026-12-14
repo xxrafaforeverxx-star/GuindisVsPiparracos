@@ -1235,3 +1235,17 @@ entry=html.read_text().replace('app-2131.js','app-2132.js').replace('style-2131.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.13.1','guindis-v2.13.2').replace('const FILES=[','const FILES=["app-2132.js","style-2132.css",'))
+
+# V2.13.3 group duel cards last in gallery
+s=p.read_text()
+needle='function render(){'
+assert needle in s
+s=s.replace(needle,'''function render(){ids.sort((a,b)=>Number(cat(a)==="Duelo")-Number(cat(b)==="Duelo")||a-b);''',1)
+s=s.replace('const categories=[...new Set(ids.map(cat))];','const categories=[...new Set(ids.map(cat))].sort((a,b)=>Number(a==="Duelo")-Number(b==="Duelo"));')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2133.js'))
+entry=html.read_text().replace('app-2132.js','app-2133.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.13.2','guindis-v2.13.3').replace('const FILES=[','const FILES=["app-2133.js",'))

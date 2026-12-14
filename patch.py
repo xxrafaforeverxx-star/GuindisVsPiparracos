@@ -936,3 +936,13 @@ entry=html.read_text().replace('style-2115.css','style-2116.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.5-score','guindis-v2.11.6-edges').replace('const FILES=[','const FILES=["style-2116.css",'))
+
+# V2.11.7 replace baked-in footer wording with responsive overlay
+css.write_text(css.read_text()+"""
+#app[data-screen=home]::before{display:flex!important;content:"Diversión sin excesos · +18"!important;position:absolute!important;inset:auto!important;left:25%!important;top:93.1%!important;width:50%!important;height:3.1%!important;margin:0!important;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(90deg,#280906,#100d06 50%,#102507)!important;mask-image:none!important;filter:none!important;opacity:1!important;z-index:4!important;color:#fff4d6;font-family:Arial,sans-serif;font-style:italic;font-weight:600;font-size:clamp(10px,2.7vw,15px);pointer-events:none!important}
+""")
+copyfile(css,Path('public/style-2117.css'))
+entry=html.read_text().replace('style-2116.css','style-2117.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.6-edges','guindis-v2.11.7-footer').replace('const FILES=[','const FILES=["style-2117.css",'))

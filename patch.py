@@ -30,3 +30,9 @@ if Path('public/assets/music.wav').exists() and 'assets/music.wav' not in s:
 sw.write_text(s)
 assert 'names.length<20' in p.read_text()
 assert len(list(Path('public/assets').glob('card-*.webp')))==99
+
+html=Path('public/index.html')
+html.write_text(html.read_text().replace('src="app.js"','src="app.js?v=1220"'))
+import subprocess
+subprocess.run(['node','--check',str(p)],check=True)
+assert 'names.length>2' in p.read_text()

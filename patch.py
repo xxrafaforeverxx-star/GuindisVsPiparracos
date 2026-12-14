@@ -450,3 +450,24 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=2520','v=2600'))
 sw.write_text(sw.read_text().replace('guindis-v2.5.2-tools','guindis-v2.6-mobile'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# Team-aware arena colors and optional uploaded portraits
+s=p.read_text()
+s=s.replace("function avatar(t){return", "function avatar(t){return")
+s=s.replace("d.className=\"arena\";", "d.className=\"arena\";")
+s=s.replace("d.innerHTML='<h2>⚡ DUELO ACTIVADO", "d.dataset.left=game.teams?.[first]||'guindi';d.dataset.right=game.teams?.[second]||'guindi';d.innerHTML='<h2>⚡ DUELO ACTIVADO")
+p.write_text(s)
+for team in ('guindi','piparraco'):
+    portrait=Path('avatar-'+team+'.png')
+    if portrait.is_file():
+        data=base64.b64encode(portrait.read_bytes()).decode('ascii')
+        Path('public/assets/avatar-'+team+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><image width="512" height="512" href="data:image/png;base64,{data}"/></svg>')
+css.write_text(css.read_text()+"""
+.arena{--left:#841d16;--right:#841d16;background:radial-gradient(ellipse at 0 40%,var(--left),transparent 55%),radial-gradient(ellipse at 100% 40%,var(--right),transparent 55%),#100906}
+.arena[data-left="piparraco"]{--left:#426918}.arena[data-right="piparraco"]{--right:#426918}
+.arena .arena-actions button:first-child{background:var(--left);border-color:#d6ad56}.arena .arena-actions button:last-child{background:var(--right);border-color:#d6ad56}
+.arena-versus .mascot{max-width:155px;filter:drop-shadow(0 5px 10px #0009)}
+""")
+html.write_text(html.read_text().replace('v=2600','v=2610'))
+sw.write_text(sw.read_text().replace('guindis-v2.6-mobile','guindis-v2.6.1-teams'))
+subprocess.run(['node','--check',str(p)],check=True)

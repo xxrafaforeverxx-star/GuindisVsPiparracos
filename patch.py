@@ -398,3 +398,22 @@ for team,box in [('guindi','105 135 255 290'),('piparraco','365 135 255 290')]:
     Path('public/assets/avatar-'+team+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="{box}"><defs><clipPath id="crop"><rect x="{box.split()[0]}" y="{box.split()[1]}" width="255" height="290" rx="35"/></clipPath></defs><image width="750" height="1047" clip-path="url(#crop)" xlink:href="data:image/webp;base64,{encoded}"/></svg>')
 html.write_text(html.read_text().replace('v=2500','v=2510'))
 sw.write_text(sw.read_text().replace('guindis-v2.5-arena','guindis-v2.5.1-original'))
+
+# V2.5.2 simplify game tools
+s=p.read_text()
+s=re.sub(r'btn\("(?:Prohibición incumplida|Regla incumplida|Incumplido) −1","fault"\)(?:\+btn\("(?:Prohibición incumplida|Regla incumplida|Incumplido) −1","fault"\))*','btn("Incumplido −1","fault")',s)
+s=s.replace('+btn("Cronómetro 5 s","timer:5")','').replace('+btn("Cronómetro 30 s","timer:30")','')
+s=s.replace("+'<p id=\"countdown\" aria-live=\"polite\"></p>'","")
+wild='btn("Usar comodín ("+(game.wild?.[game.turn]||0)+")","wild-use")'
+if '+'+wild in s:
+    s=s.replace('+'+wild,'',1)
+    s=s.replace('btn("Incumplido −1","fault")','btn("Incumplido −1","fault")+\'<div class="wild-row">\'+'+wild+'+"</div>"',1)
+    # Keep classic mode's wildcard control available too.
+    s=s.replace('btn("Guardar comodín","wild-save")','btn("Guardar comodín","wild-save")+(game.mode!=="battle"?'+wild+':"")',1)
+p.write_text(s)
+Path('public/style.css').write_text(Path('public/style.css').read_text()+"""
+.wild-row{display:block;margin:8px auto 12px}.wild-row button{min-width:170px}.extras #fault-player{margin:5px}.extras button{margin:5px}
+""")
+html.write_text(html.read_text().replace('v=2510','v=2520'))
+sw.write_text(sw.read_text().replace('guindis-v2.5.1-original','guindis-v2.5.2-tools'))
+subprocess.run(['node','--check',str(p)],check=True)

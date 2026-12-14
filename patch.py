@@ -1127,3 +1127,22 @@ entry=html.read_text().replace('app-2121.js','app-2122.js')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.12.1','guindis-v2.12.2').replace('const FILES=[','const FILES=["app-2122.js",'))
+
+# V2.12.3 team-only header scoreboard
+s=p.read_text()
+old='const rows=game.players.map((n,i)=>({n,i,p:game.records?.[i]?.points||0})).sort((a,b)=>b.p-a.p||a.i-b.i);'
+assert old in s
+s=s.replace(old,'''const rows=game.mode==="battle"?[{n:"GUINDIS",i:-1,p:game.players.reduce((sum,_,i)=>sum+((game.teams?.[i]||"guindi")==="guindi"?(game.records?.[i]?.points||0):0),0)},{n:"PIPARRACOS",i:-2,p:game.players.reduce((sum,_,i)=>sum+(game.teams?.[i]==="piparraco"?(game.records?.[i]?.points||0):0),0)}]:game.players.map((n,i)=>({n,i,p:game.records?.[i]?.points||0})).sort((a,b)=>b.p-a.p||a.i-b.i);''')
+s=s.replace('game.teams?.[r.i]==="piparraco"?"green":"red"','(r.i===-2||game.teams?.[r.i]==="piparraco")?"green":"red"')
+s=s.replace('el.className="header-score";','el.className="header-score"+(game.mode==="battle"?" team-header":"");')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.team-header .header-score-player{flex-direction:column;align-items:center;padding:5px 2px;font-weight:800;gap:2px}.team-header .header-score-player span{font-size:clamp(9px,2.5vw,13px)}.team-header .header-score-player b{font-size:25px;line-height:1.1}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2123.js'))
+copyfile(css,Path('public/style-2123.css'))
+entry=html.read_text().replace('app-2122.js','app-2123.js').replace('style-2120.css','style-2123.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.12.2','guindis-v2.12.3').replace('const FILES=[','const FILES=["app-2123.js","style-2123.css",'))

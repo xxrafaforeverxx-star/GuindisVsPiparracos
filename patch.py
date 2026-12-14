@@ -615,3 +615,18 @@ entry=html.read_text().replace('style-275.css','style-276.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.5-dialog','guindis-v2.7.6-premium').replace('const FILES=[','const FILES=["style-276.css",'))
+
+# V2.7.7 mask sprite edges and blend artwork into continuous backdrop
+css.write_text(css.read_text()+"""
+#app[data-screen=home]{background:radial-gradient(ellipse at 0% 40%,#850d04 0%,transparent 65%),radial-gradient(ellipse at 100% 45%,#285d02 0%,transparent 65%),linear-gradient(100deg,#310500,#100904 50%,#142b00)!important;gap:6px;padding:0 0 8px!important}
+#app[data-screen=home]::before{background-size:cover!important;background-size:max(100%,calc(100dvh * .40)) auto!important;background-position:center top!important;mask-image:linear-gradient(to bottom,#000 0%,#000 89%,transparent 100%);width:100%!important}
+#app[data-screen=home] button.primary{clip-path:inset(2% 3.5% 2% 3.5% round 999px);border-radius:999px!important}
+#app[data-screen=home] button[data-act="resume"]{clip-path:inset(3% 3% 3% 3% round 999px);border-radius:999px!important}
+#app[data-screen=home] .grid button{clip-path:inset(3% 2% 3% 2% round 22% / 48%);border-radius:22px!important}
+#app[data-screen=home] .grid{gap:4px}
+""")
+copyfile(css,Path('public/style-277.css'))
+entry=html.read_text().replace('style-276.css','style-277.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.6-premium','guindis-v2.7.7-blend').replace('const FILES=[','const FILES=["style-277.css",'))

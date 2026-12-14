@@ -1,0 +1,31 @@
+name: Publicar Guindis
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir aplicación
+        run: |
+          unzip -q Guindis_Piparracos_PWA_V1.zip -d build
+          APP=$(find build -name index.html -print -quit)
+          test -n "$APP"
+          mkdir -p public
+          cp -a "$(dirname "$APP")/." public/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4

@@ -249,3 +249,41 @@ subprocess.run(['node','--check',str(p)],check=True)
 html.write_text(html.read_text().replace('v=2100','v=2110'))
 sw.write_text(sw.read_text().replace('guindis-v2.1-battle','guindis-v2.1.1-battle'))
 p.write_text(p.read_text().replace('V2.1','V2.1.1'))
+
+# V2.2 compact play layout
+s=p.read_text()
+s=s.replace('<div class="panel extras">','<div class="extras">')
+s=s.replace("'<h3>🌶️ '+(game.score?.guindi||0)+' — '+(game.score?.piparraco||0)+' 🫑</h3>'+battleControls()", "battleControls()")
+s=s.replace("function extras(){","function scoreStrip(){return game.mode==='battle'?'<div class="score-strip"><span>🌶️ GUINDIS <b>'+(game.score?.guindi||0)+'</b></span><span>VS</span><span> <b>'+(game.score?.piparraco||0)+'</b> PIPARRACOS 🫑</span></div>':''}function extras(){")
+s=s.replace("+'<p>Infracciones (selecciona jugador)</p><select", "+'<details class="tool-panel"><summary>⚠ Infracciones</summary><select")
+s=s.replace('btn("Regla incumplida −1","fault")}','btn("Regla incumplida −1","fault")+"</details>"}')
+s=s.replace("+'<p>Reglas de '+esc(game.players[game.turn])", "+'<details class="tool-panel"><summary>⚙ Herramientas y reglas</summary><p>Reglas de '+esc(game.players[game.turn])")
+s=s.replace("btn(\"Finalizar partida\",\"finish\")+'</div>'","btn(\"Finalizar partida\",\"finish\")+'</details></div>'")
+s=s.replace('app.innerHTML=h;', 'if(screen==="play"&&game?.current)h=scoreStrip()+h;app.innerHTML=h;')
+s=s.replace('V2.1.1','V2.2')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=play]{width:100%;max-width:480px;min-height:0;display:flex;flex-direction:column;gap:5px}
+#app[data-screen=play] .stage{width:min(94%,calc(51dvh * .716));margin:4px auto;flex-shrink:0}
+#app[data-screen=play] .primary{min-height:44px;font-size:19px;margin:3px 0}
+#app[data-screen=play] h1{font-size:23px;margin:3px 0}
+#app[data-screen=play] .muted{font-size:11px;margin:2px}
+#app[data-screen=play] .bar,#app[data-screen=play] .play-tools{margin:0;min-height:0}
+.score-strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px;font-size:10px;font-weight:900;color:#ffd46c;position:sticky;top:0;z-index:5;background:#0d0906;border-radius:10px;padding:4px;border:1px solid #b78735}
+.score-strip span:first-child,.score-strip span:last-child{padding:5px 3px;border-radius:7px;background:linear-gradient(#8b2219,#380906);color:white}
+.score-strip span:last-child{background:linear-gradient(#527d18,#1c3007)}
+.score-strip b{font-size:20px;display:inline-block;padding:0 3px}
+.extras{padding:0!important;margin:0!important;min-height:0!important;height:auto!important;display:block!important;background:transparent!important}
+.extras button{min-height:30px;font-size:11px;padding:5px 8px;margin:3px}
+.tool-panel{border:1px solid #9a6b27;border-radius:9px;background:#120d09;margin:4px 0;padding:5px 8px;text-align:center}
+.tool-panel summary{cursor:pointer;color:#ffda8b;font-size:13px;font-weight:bold;padding:5px}
+.tool-panel select{background:#21180e;color:white;border:1px solid #b78735;border-radius:7px;padding:6px;max-width:100%}
+.extras p,#countdown{min-height:0!important;height:auto!important;margin:5px 0!important;padding:0!important}
+#countdown:empty{display:none}
+#countdown{font-size:20px}
+.extras .mini-rule{width:34px}
+@media(max-width:500px){body{margin:0}main{width:100%;max-width:100%;box-sizing:border-box;padding:8px 12px}}
+""")
+html.write_text(html.read_text().replace('v=2110','v=2200'))
+sw.write_text(sw.read_text().replace('guindis-v2.1.1-battle','guindis-v2.2-compact'))
+subprocess.run(['node','--check',str(p)],check=True)

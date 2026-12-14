@@ -418,3 +418,35 @@ Path('public/style.css').write_text(Path('public/style.css').read_text()+"""
 html.write_text(html.read_text().replace('v=2510','v=2520'))
 sw.write_text(sw.read_text().replace('guindis-v2.5.1-original','guindis-v2.5.2-tools'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.6 compact mobile game controls
+s=p.read_text()
+s=s.replace('<details class="tool-panel"><summary>⚠ Infracciones</summary>','<details class="tool-panel penalty-panel" open><summary>⚠ Infracciones</summary>')
+s=s.replace('<details class="tool-panel"><summary>⚙ Herramientas y reglas</summary>','<details class="tool-panel secondary-tools"><summary>⚙ Más opciones y reglas</summary>')
+s=s.replace('Siguiente carta »','Siguiente carta').replace('Siguiente carta »','Siguiente carta')
+p.write_text(s)
+css=Path('public/style.css')
+css.write_text(css.read_text()+"""
+/* Mobile arena layout */
+#app[data-screen=play]{gap:7px;max-width:460px;margin:auto;padding-bottom:12px}
+#app[data-screen=play] .stage{width:min(90%,calc(43dvh * .716));max-height:43dvh;margin:3px auto 5px}
+#app[data-screen=play] .stage img{max-height:43dvh;object-fit:contain}
+#app[data-screen=play] h1{font-size:20px;margin:2px 0}
+#app[data-screen=play] .muted{font-size:12px;margin:3px 0}
+#app[data-screen=play] .primary{min-height:48px;margin:4px 0;font-size:19px;border-radius:17px}
+#app[data-screen=play] .extras{display:grid;gap:7px;margin:0;padding:0}
+#app[data-screen=play] .tool-panel{border:1px solid #a47732;background:linear-gradient(145deg,#24170f,#100b08);border-radius:13px;margin:0;padding:8px;box-shadow:0 3px 10px #0006}
+#app[data-screen=play] .tool-panel summary{font-size:12px;text-align:center;padding:5px;color:#e9c27a}
+#app[data-screen=play] .penalty-panel[open]{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+#app[data-screen=play] .penalty-panel summary,#app[data-screen=play] .wild-row{grid-column:1/-1}
+#app[data-screen=play] #fault-player{width:100%;min-height:38px;box-sizing:border-box;margin:0;background:#110d09;border:1px solid #a47732;color:#fff4d6;border-radius:9px}
+#app[data-screen=play] .extras button{font-size:12px;min-height:38px;margin:0;border-radius:10px}
+#app[data-screen=play] .penalty-panel button[data-act="fault"]{background:linear-gradient(#8a2920,#42100c);border-color:#d6a45c;width:100%}
+#app[data-screen=play] .wild-row{margin:0;width:100%}
+#app[data-screen=play] .wild-row button{width:100%;background:linear-gradient(#49381c,#21180c)}
+#app[data-screen=play] .score-strip{position:static;min-height:36px}
+#app[data-screen=play] .secondary-tools:not([open]){padding:5px}
+""")
+html.write_text(html.read_text().replace('v=2520','v=2600'))
+sw.write_text(sw.read_text().replace('guindis-v2.5.2-tools','guindis-v2.6-mobile'))
+subprocess.run(['node','--check',str(p)],check=True)

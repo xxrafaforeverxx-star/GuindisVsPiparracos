@@ -159,3 +159,44 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=1600','v=1700'))
 sw.write_text(sw.read_text().replace('guindis-v1.6-premium','guindis-v1.7-teams'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V1.8: cohesive screen layouts, retaining all actions
+s=p.read_text()
+s=s.replace('V1.7','V1.8')
+s=s.replace('<p class="muted">Modo clásico · 2–20 jugadores · +18 · V1.8</p>','<p class="edition">EDICIÓN PREMIUM · 99 CARTAS</p>')
+s=s.replace('<div class="bar">${btn(\'−\',\'minus\')}<strong>${names.length} jugadores</strong>${btn(\'+\',\'plus\')}</div>','<div class="counter-label">Nº de jugadores</div><div class="player-counter">${btn(\'−\',\'minus\')}<strong>${names.length}</strong>${btn(\'+\',\'plus\')}</div>')
+s=s.replace('<div class="panel">Modo clásico · 99 cartas</div>','<div class="mode-label">Modo de juego</div><div class="mode-plaque">♠　Clásico (99 cartas)　♠</div>')
+s=s.replace('<div class="bar">${btn(\'⌂\',\'home\',\'small\')}${btn(\'Reglas (\'+game.rules.length+\')\',\'rules\',\'small\')}</div>','<div class="play-tools">${btn(\'⌂\',\'home\',\'small\')}${btn(\'Reglas (\'+game.rules.length+\')\',\'rules\',\'small\')}</div>')
+p.write_text(s)
+css.write_text(css.read_text()+"""
+:root{--gold-edge:linear-gradient(125deg,#70400b 0%,#ffe8a0 18%,#b77b18 35%,#fff0a0 50%,#8d4a08 72%,#ffcf60 92%)}
+main{padding: max(12px,env(safe-area-inset-top)) 15px max(16px,env(safe-area-inset-bottom))}
+#app{position:relative;isolation:isolate;min-height:calc(100dvh - 40px)}
+#app:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#000b,transparent 70%)}
+button,.bar h2,.turn-banner h1,.mode-plaque{border:3px solid transparent;background:linear-gradient(165deg,#33200b,#080604 55%,#211408) padding-box,var(--gold-edge) border-box;box-shadow:inset 0 0 0 1px #70400c,0 4px 9px #000b}
+button.primary{background:linear-gradient(170deg,#ff4a2d 0%,#b6150c 40%,#680400 52%,#a81b0b 100%) padding-box,var(--gold-edge) border-box;border:4px solid transparent;border-radius:26px;text-shadow:2px 2px #000,-1px -1px #000;box-shadow:inset 0 0 0 1px #ffbd52,inset 0 0 14px #ff701c77,0 5px 12px #000}
+#app[data-screen=home]{display:flex;flex-direction:column;justify-content:center;gap:8px}
+#app[data-screen=home] .hero{width:100%;max-height:54dvh;object-fit:contain;margin:0 auto}
+#app[data-screen=home] .grid{margin:4px 0;gap:10px}
+#app[data-screen=home] .grid button{min-height:72px}
+.edition{font-size:10px;letter-spacing:.18em;color:#d4a64d;margin:3px}
+.counter-label,.mode-label{font-size:13px;font-weight:800;margin:10px 0 6px}
+.player-counter{display:flex;align-items:center;justify-content:center;gap:24px;margin:auto;width:200px;border-bottom:1px solid #bd8c35;padding-bottom:7px}
+.player-counter strong{font-size:27px;color:#fff}
+.player-counter button{min-height:38px;padding:3px 12px;font-size:23px}
+.player-choice{padding:5px 7px;background:linear-gradient(110deg,#3a100d,#0a0806);border-color:#ad3325}
+.player-choice:has(button:last-child[aria-pressed=true]){background:linear-gradient(110deg,#29470a,#090c05);border-color:#7ba936}
+.player-choice input{border:0;background:transparent!important;box-shadow:none;padding:7px 10px}
+.team-choice button{min-height:31px;font-style:normal;border-width:1px}
+.mode-plaque{padding:10px;border-radius:12px;margin:6px 0 14px;font-weight:800;color:#ffe1a0}
+.play-tools{display:flex;justify-content:space-between}
+#app[data-screen=play] .stage{width:min(96%,calc(65dvh * .716))}
+#app[data-screen=play] .muted{margin:5px}
+#app[data-screen=play] .primary{margin-top:8px}
+.rule{margin:9px 0;padding:8px;min-height:92px}
+.rule img{width:65px}
+@media(max-height:700px){#app[data-screen=home] .hero{max-height:43dvh}#app[data-screen=home] .grid button{min-height:57px}}
+""")
+html.write_text(html.read_text().replace('v=1700','v=1800'))
+sw.write_text(sw.read_text().replace('guindis-v1.7-teams','guindis-v1.8-premium'))
+subprocess.run(['node','--check',str(p)],check=True)

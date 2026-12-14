@@ -668,3 +668,26 @@ entry=html.read_text().replace('style-280.css','style-281.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.8-premium','guindis-v2.8.1-edges').replace('const FILES=[','const FILES=["style-281.css",'))
+
+# V2.8.2 natural edge artwork, proportional cover with matching interactive coordinates
+art=Path('home-natural.webp')
+if art.is_file():
+    copyfile(art,Path('public/assets/home-natural.webp'))
+    css.write_text(css.read_text()+"""
+body:has(#app[data-screen=home]){background:#100904!important}
+body:has(#app[data-screen=home])::before{display:none!important}
+#app[data-screen=home]{width:min(100vw,calc(100dvh * 852 / 1490))!important;height:auto!important;max-height:100dvh!important;aspect-ratio:852/1490!important;background:url('assets/home-natural.webp') center/contain no-repeat!important;overflow:hidden!important}
+#app[data-screen=home]::before,#app[data-screen=home]::after{display:none!important}
+#app[data-screen=home] button.primary{inset:57.5% auto auto 12%!important;width:76%!important;height:9.5%!important}
+#app[data-screen=home] button[data-act="resume"]{inset:67.5% auto auto 23%!important;width:54%!important;height:5.5%!important}
+#app[data-screen=home] .grid button:nth-child(1){inset:74% auto auto 10%!important;width:39.5%!important;height:6.5%!important}
+#app[data-screen=home] .grid button:nth-child(2){inset:74% auto auto 51%!important;width:39.5%!important;height:6.5%!important}
+#app[data-screen=home] .grid button:nth-child(3){inset:82% auto auto 10%!important;width:39.5%!important;height:6.5%!important}
+#app[data-screen=home] .grid button:nth-child(4){inset:82% auto auto 51%!important;width:39.5%!important;height:6.5%!important}
+""")
+    sw.write_text(sw.read_text().replace('const FILES=[','const FILES=["assets/home-natural.webp",'))
+copyfile(css,Path('public/style-282.css'))
+entry=html.read_text().replace('style-281.css','style-282.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.8.1-edges','guindis-v2.8.2-natural').replace('const FILES=[','const FILES=["style-282.css",'))

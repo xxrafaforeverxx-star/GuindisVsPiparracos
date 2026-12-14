@@ -13,6 +13,16 @@ s=re.sub(r"new Audio\('assets/music\.(?:mp3|wav)'\)", "new Audio('assets/casino.
 s=s.replace('function draw(){', """const fxCard=new Audio('assets/card-swipe.wav'),fxGold=new Audio('assets/legendary.wav');function playFX(a){a.currentTime=0;a.play().catch(()=>{})}function draw(){""")
 s=s.replace('game.current=game.deck.pop();','game.current=game.deck.pop();if(sound){playFX(fxCard);if(game.current>=96)playFX(fxGold);}')
 s=s.replace('Vibración: ','Efectos y vibración: ')
+s=s.replace('if(game.current<=30)game.rules.push(game.current);','if(game.current<=30)game.rules.push({id:game.current,player:game.turn});')
+s=s.replace('game.rules.map((id,i)=>', 'game.rules.map((rule,i)=>').replace('src="${img(id)}" alt="${cat(id)}"><span>${cat(id)}</span>', 'src="${img(rule.id??rule)}" alt="${cat(rule.id??rule)}"><span>${esc(rule.player==null?"Sin asignar":game.players[rule.player])} · ${cat(rule.id??rule)}</span>')
+s=s.replace('Las prohibiciones y cambios de reglas se añaden al panel; el grupo decide cuándo retirarlos.', 'Las prohibiciones y cambios de reglas se asignan al jugador del turno y permanecen activos hasta que el grupo los retire.')
+s=s.replace('if(sound){playFX(fxCard);if(game.current>=96)playFX(fxGold);}', 'if(sound){if(game.current>=96)legendSound();else playFX(fxCard);}')
+s=s.replace('function syncMusic(){if(music&&!document.hidden)', 'function syncMusic(){if(music&&!document.hidden&&!legendPlaying)')
+s=s.replace('function playFX(a){', """let legendPlaying=false,legendTimer;function legendSound(){legendPlaying=true;bgm.pause();clearTimeout(legendTimer);const resume=()=>{clearTimeout(legendTimer);legendPlaying=false;syncMusic()};fxGold.onended=resume;fxGold.onerror=resume;fxGold.currentTime=0;fxGold.volume=.85;fxGold.play().catch(resume);legendTimer=setTimeout(resume,4500)}function playFX(a){""")
+s=s.replace('V1.3','V1.4')
+assert 'game.rules.push({id:game.current,player:game.turn})' in s
+assert 'legendSound();else' in s
+assert 'game.players[rule.player]' in s
 p.write_text(s)
 rate=22050
 random.seed(31)
@@ -39,21 +49,24 @@ for i in range(round(rate*32*beat)):
 write('casino.wav',data)
 write('card-swipe.wav',[(random.random()*2-1)*.35*math.sin(math.pi*i/(rate*.24))**2 for i in range(int(rate*.24))])
 data=[]
-for i in range(int(rate*1.6)):
+for i in range(int(rate*3.2)):
     t=i/rate; v=0
-    for j,n in enumerate([60,64,67,72,76,79,84]):
-        u=t-j*.085
+    for j,n in enumerate([60,67,72,76,79,84,88,91,96]):
+        u=t-j*.13
         if u>=0:v+=.10*(tone(n,u)+.25*tone(n+12,u))*min(1,u*120)*math.exp(-3.8*u)
-    v+=.16*math.sin(2*math.pi*65*t)*math.exp(-8*t)
+    v+=.30*math.sin(2*math.pi*65*t)*math.exp(-5*t)
+    u=t-1.15
+    if u>=0:v+=.12*sum(tone(n,u)+.3*tone(n+12,u) for n in [60,67,72,76,84])*min(1,u*80)*math.exp(-1.7*u)
+    v+=.08*(random.random()*2-1)*math.exp(-3*t)
     data.append(v)
 write('legendary.wav',data)
 sw=Path('public/sw.js')
 s=sw.read_text()
-s=re.sub(r'guindis-v1[\w.\-]*','guindis-v1.3-audio',s)
+s=re.sub(r'guindis-v1[\w.\-]*','guindis-v1.4-rules',s)
 s=s.replace('const FILES=[','const FILES=["assets/casino.wav","assets/card-swipe.wav","assets/legendary.wav",')
 sw.write_text(s)
 html=Path('public/index.html')
-html.write_text(re.sub(r'src="app.js[^"]*"','src="app.js?v=1300"',html.read_text()))
+html.write_text(re.sub(r'src="app.js[^"]*"','src="app.js?v=1400"',html.read_text()))
 subprocess.run(['node','--check',str(p)],check=True)
 assert 'names.length<20' in p.read_text()
 assert 'names.length>2' in p.read_text()

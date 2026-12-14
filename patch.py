@@ -1088,3 +1088,21 @@ entry=html.read_text().replace('app-21111.js','app-2120.js').replace('style-2111
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.11-duel','guindis-v2.12.0').replace('const FILES=[','const FILES=["app-2120.js","style-2120.css",'))
+
+# V2.12.1 remove drink tracking entirely
+s=p.read_text()
+a=s.index('function drinkSummary(){')
+b=s.index('attachDrinkLog();',a)+len('attachDrinkLog();')
+s=s[:a]+s[b:]
+s=s.replace('+award("🍺","Más tragos registrados",drinkSummary())','')
+s=s.replace('<p>🍺 Más tragos registrados: \'+drinkSummary()+\'</p>','')
+s=s.replace('<p>🍺 Tragos registrados: \'+drinkSummary()+\'</p>','')
+s=s.replace('infracciones y registro de tragos','e infracciones')
+assert 'drinkSummary()' not in s
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2121.js'))
+entry=html.read_text().replace('app-2120.js','app-2121.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.12.0','guindis-v2.12.1').replace('const FILES=[','const FILES=["app-2121.js",'))

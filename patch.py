@@ -1378,3 +1378,30 @@ files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q
 w=sw.read_text().replace('guindis-v3.0.0','guindis-v3.1.0')
 sw.write_text(re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1))
 subprocess.run(['node','--check',str(sw)],check=True)
+
+# V3.1 gameplay visual redesign; existing gameplay handlers untouched
+css.write_text(css.read_text()+"""
+#app[data-screen=play]{background:repeating-conic-gradient(from 10deg at 50% 40%,#ffc5680a 0deg 7deg,transparent 7deg 20deg),radial-gradient(ellipse at 0% 40%,#8d170c 0%,transparent 62%),radial-gradient(ellipse at 100% 40%,#3c6809 0%,transparent 62%),#120905!important;gap:6px;border:1px solid #bc8834;border-radius:12px;padding:8px!important;box-shadow:inset 0 0 0 2px #50300d}
+#app[data-screen=play] .play-tools,#app[data-screen=play] .bar:has(.header-score){border:2px solid #edbb55!important;box-shadow:inset 0 0 0 2px #71410e,0 3px 6px #0009;background:linear-gradient(#48250e,#150a04)!important}
+#app[data-screen=play] .header-score{border:0;background:transparent;box-shadow:none}
+#app[data-screen=play] .header-score-title{font-size:12px;letter-spacing:1.2px;text-shadow:1px 2px #000}
+#app[data-screen=play] .header-score-player{border:2px solid #efbc57;border-radius:7px;background:linear-gradient(155deg,#bd3021,#570b06 70%);box-shadow:inset 0 1px 2px #ffdf9a55}
+#app[data-screen=play] .header-score-player.green{background:linear-gradient(155deg,#76a822,#234a08 70%)}
+#app[data-screen=play] .stage{position:relative;filter:drop-shadow(0 4px 10px #000);border-radius:10px;outline:1px solid #e8ba56;box-shadow:0 0 14px #f7bd4c33}
+#app[data-screen=play] button{border:2px solid #edba58!important;border-radius:8px!important;background:linear-gradient(180deg,#663318,#2c1008 48%,#140904 52%,#47240d)!important;box-shadow:inset 0 0 0 1px #8f5a20,0 3px 0 #442407!important;color:#fff3d2!important;text-shadow:1px 2px #000;font-weight:900;min-height:40px}
+#app[data-screen=play] button.primary{background:linear-gradient(#bd3020,#6a1009 48%,#390805 52%,#861b0d)!important;border-color:#ffe19a!important}
+#app[data-screen=play] button[data-act^="score:2"],#app[data-screen=play] button[data-act="arena"]{background:linear-gradient(#648f1b,#1d3b06)!important}
+#app[data-screen=play] button:active{transform:translateY(2px);filter:brightness(1.15)}
+#app[data-screen=play] details{border:1px solid #b9893c;border-radius:8px;background:#1e1109e8;padding:6px}
+@media(prefers-reduced-motion:reduce){#app[data-screen=play] button{transition:none!important}}
+""")
+copyfile(css,root/'style-3100.css')
+entry=html.read_text().replace('style-3000.css','style-3100.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+if 'style-3000.css' not in entry:(root/'style-3000.css').unlink()
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v3.0.0','guindis-v3.1.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -1249,3 +1249,28 @@ entry=html.read_text().replace('app-2132.js','app-2133.js')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.13.2','guindis-v2.13.3').replace('const FILES=[','const FILES=["app-2133.js",'))
+
+# V2.14 add five illustrated duels
+import zipfile
+with zipfile.ZipFile('Nuevos_Duelos.zip') as z:
+    for n in range(103,108):
+        matches=[x for x in z.namelist() if Path(x).name==f'card-{n}.webp']
+        assert len(matches)==1, (n,z.namelist())
+        data=z.read(matches[0])
+        assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+        Path(f'public/assets/card-{n}.webp').write_bytes(data)
+assert len(list(Path('public/assets').glob('card-*.webp')))==106
+s=p.read_text()
+assert 'length:102' in s
+s=s.replace('length:102','length:107',1)
+s=s.replace('[32,33,43,47,101,102].includes(id)','[32,33,43,47,101,102,103,104,105,106,107].includes(id)')
+s=s.replace('cat(Number(match[1]))!=="Duelo"','Number(match[1])>=103||cat(Number(match[1]))!=="Duelo"')
+s=s.replace('game.current>=101?"DUELO DE DUROS":"DUELO"','[101,102].includes(game.current)?"DUELO DE DUROS":"DUELO"')
+s=s.replace('101 cartas','106 cartas').replace('101 CARTAS','106 CARTAS').replace('Las 101','Las 106')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2140.js'))
+entry=html.read_text().replace('app-2133.js','app-2140.js').replace('101 cartas','106 cartas').replace('101 CARTAS','106 CARTAS')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.13.3','guindis-v2.14.0').replace('length:102','length:107').replace('const FILES=[','const FILES=["app-2140.js",'+','.join('"assets/card-%d.webp"'%n for n in range(103,108))+','))

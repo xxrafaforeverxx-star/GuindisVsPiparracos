@@ -1029,3 +1029,21 @@ entry=html.read_text().replace('app-2119.js','app-21110.js').replace('style-2119
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.9-header','guindis-v2.11.10-home').replace('const FILES=[','const FILES=["app-21110.js","style-21110.css",'))
+
+# V2.11.11 ensure fresh card scoring and duel controls in classic
+s=p.read_text()
+needle='game.current=game.deck.pop();'
+assert needle in s
+s=s.replace(needle,'game.scored=false;'+needle)
+s=s.replace('let c=cat(game.current);return (game.scored?', 'let c=cat(game.current);return (game.scored?')
+# Dedicated duel cards must offer the arena rather than generic success scoring.
+needle='btn("Reto superado +2","score:2:reto")+btn("⚔ Iniciar duelo","arena")'
+if needle in s:
+    s=s.replace(needle,'(game.current>=101?btn("⚔ Iniciar duelo","arena"):('+needle+'))')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-21111.js'))
+entry=html.read_text().replace('app-21110.js','app-21111.js')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.10-home','guindis-v2.11.11-duel').replace('const FILES=[','const FILES=["app-21111.js",'))

@@ -391,11 +391,12 @@ subprocess.run(['node','--check',str(p)],check=True)
 
 # V2.5.1 use exact original mascot artwork from the bundled hero
 import base64
-hero=Path('public/assets/hero.webp')
-assert hero.is_file()
-encoded=base64.b64encode(hero.read_bytes()).decode('ascii')
-for team,box in [('guindi','105 135 255 290'),('piparraco','365 135 255 290')]:
-    Path('public/assets/avatar-'+team+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="{box}"><defs><clipPath id="crop"><rect x="{box.split()[0]}" y="{box.split()[1]}" width="255" height="290" rx="35"/></clipPath></defs><image width="750" height="1047" clip-path="url(#crop)" xlink:href="data:image/webp;base64,{encoded}"/></svg>')
+hero=next((x for x in Path('public/assets').iterdir() if x.stem.lower()=='hero' and x.suffix.lower() in ('.png','.webp','.jpg','.jpeg')),None)
+if hero is not None:
+    mime={'.png':'png','.webp':'webp'}.get(hero.suffix,'jpeg')
+    encoded=base64.b64encode(hero.read_bytes()).decode('ascii')
+    for team,box in [('guindi','105 135 255 290'),('piparraco','365 135 255 290')]:
+        Path('public/assets/avatar-'+team+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="{box}"><defs><clipPath id="crop"><rect x="{box.split()[0]}" y="{box.split()[1]}" width="255" height="290" rx="35"/></clipPath></defs><image width="750" height="1047" clip-path="url(#crop)" xlink:href="data:image/{mime};base64,{encoded}"/></svg>')
 html.write_text(html.read_text().replace('v=2500','v=2510'))
 sw.write_text(sw.read_text().replace('guindis-v2.5-arena','guindis-v2.5.1-original'))
 

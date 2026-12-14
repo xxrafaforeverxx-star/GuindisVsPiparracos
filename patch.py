@@ -516,3 +516,18 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=2700','v=2710'))
 sw.write_text(sw.read_text().replace('guindis-v2.7-home','guindis-v2.7.1-home'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.7.2 independent entry point to bypass stale cached HTML and JS
+assert Path('public/assets/home-menu.webp').is_file()
+s=p.read_text()
+assert 'app.dataset.screen=screen' in s
+assert 'home-menu.webp' in css.read_text()
+# Use a new script and stylesheet URL, not only a query on the old page.
+copyfile(p,Path('public/app-272.js'))
+copyfile(css,Path('public/style-272.css'))
+entry=html.read_text()
+entry=re.sub(r'app\.js(?:\?[^"\x27\s]*)?', 'app-272.js', entry)
+entry=re.sub(r'style\.css(?:\?[^"\x27\s]*)?', 'style-272.css', entry)
+Path('public/menu-272.html').write_text(entry)
+html.write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.1-home','guindis-v2.7.2-home').replace('const FILES=[','const FILES=["app-272.js","style-272.css","menu-272.html",'))

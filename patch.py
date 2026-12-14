@@ -565,3 +565,30 @@ entry=html.read_text().replace('style-273.css','style-274.css')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.7.3-home','guindis-v2.7.4-home').replace('const FILES=[','const FILES=["style-274.css",'))
+
+# V2.7.5 branded confirmation for new game, preserving existing handler
+s=p.read_text()
+helper='''let approvedNewGame=false;function brandedNewGame(button){if(document.querySelector(".gv-confirm"))return;const overlay=document.createElement("div");overlay.className="gv-confirm";overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="gv-confirm-title"><img src="assets/avatar-guindi.png" alt=""><img src="assets/avatar-piparraco.png" alt=""><h2 id="gv-confirm-title">GUINDIS VS PIPARRACOS</h2><h3>¿Nueva partida?</h3><p>La partida anterior se sustituirá al comenzar.</p><button class="gv-yes">¡A JUGAR!</button><button class="gv-no">Cancelar</button></section>';document.body.append(overlay);const close=()=>overlay.remove();overlay.querySelector(".gv-no").onclick=()=>{close();button.focus()};overlay.querySelector(".gv-yes").onclick=()=>{close();approvedNewGame=true;try{button.click()}finally{approvedNewGame=false}};overlay.querySelector(".gv-no").focus()}'''
+# intercept only the exact native new-game prompt in the existing click handler
+pattern=r'confirm\((["\x27])¿Iniciar una partida nueva\?\1\)'
+s,n=re.subn(pattern,'(approvedNewGame || (brandedNewGame(b),false))',s)
+assert n>0, 'New game confirmation not found'
+s=helper+'\n'+s
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.gv-confirm{position:fixed;inset:0;z-index:99999;background:#000b;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+.gv-confirm section{box-sizing:border-box;width:min(100%,360px);padding:24px 18px;text-align:center;border:2px solid #e8b94f;border-radius:22px;background:radial-gradient(ellipse at 0 0,#661a13,transparent 65%),radial-gradient(ellipse at 100% 0,#365610,transparent 65%),#130c08;color:#fff0ce;box-shadow:0 12px 50px #000b}
+.gv-confirm img{width:64px;height:64px;object-fit:contain;margin:0 8px;border-radius:50%}
+.gv-confirm h2{font-size:20px;color:#ffd675;margin:12px 0}
+.gv-confirm h3{font-size:23px;margin:12px 0}
+.gv-confirm p{font-size:14px;margin:10px 0 18px}
+.gv-confirm button{display:block;width:100%;margin:8px 0;min-height:44px}
+.gv-confirm .gv-yes{background:linear-gradient(#c52c18,#720b05);border:2px solid #e8b94f;color:white;border-radius:14px;font-weight:bold}
+""")
+copyfile(p,Path('public/app-275.js'))
+copyfile(css,Path('public/style-275.css'))
+entry=html.read_text().replace('app-273.js','app-275.js').replace('style-274.css','style-275.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.7.4-home','guindis-v2.7.5-dialog').replace('const FILES=[','const FILES=["app-275.js","style-275.css",'))
+subprocess.run(['node','--check',str(p)],check=True)

@@ -976,3 +976,37 @@ entry=html.read_text().replace('app-2115.js','app-2118.js').replace('style-2117.
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.7-footer','guindis-v2.11.8-rules').replace('const FILES=[','const FILES=["app-2118.js","style-2118.css",'))
+
+# V2.11.9 scoreboard inside top navigation
+s=p.read_text()
+s=s.replace('if(screen==="play"&&game?.current)h=permanentScore()+h;','')
+s+='''
+function mountHeaderScore(){
+ if(app.dataset.screen!=="play"||!game?.players?.length||!game.current)return;
+ const bar=app.querySelector(".play-tools")||app.querySelector(".bar");
+ if(!bar||bar.querySelector(".header-score"))return;
+ const el=document.createElement("div");el.className="header-score";
+ const rows=game.players.map((n,i)=>({n,i,p:game.records?.[i]?.points||0})).sort((a,b)=>b.p-a.p||a.i-b.i);
+ el.innerHTML='<div class="header-score-title">MARCADOR'+(game.target?' · '+game.target+' PTS':'')+'</div><div class="header-score-list">'+rows.map(r=>'<div class="header-score-player '+(game.teams?.[r.i]==="piparraco"?"green":"red")+'"><span>'+esc(r.n)+'</span><b>'+r.p+'</b></div>').join("")+'</div>';
+ bar.insertBefore(el,bar.lastElementChild);
+}
+new MutationObserver(mountHeaderScore).observe(app,{childList:true,attributes:true,attributeFilter:["data-screen"]});
+mountHeaderScore();
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app[data-screen=play] .play-tools,#app[data-screen=play] .bar:has(.header-score){position:sticky!important;top:0;z-index:25;display:flex!important;align-items:center;justify-content:space-between;gap:6px;background:#100a07;padding:5px 0}
+.header-score{flex:1;min-width:0;border:1px solid #cba14a;border-radius:10px;background:#20150b;padding:4px 7px;color:#ffe4a3}
+.header-score-title{text-align:center;font-size:9px;font-weight:800;letter-spacing:.5px}
+.header-score-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;max-height:68px;overflow:auto}
+.header-score-player{display:flex;justify-content:space-between;gap:4px;padding:3px 4px;border-radius:4px;font-size:11px;background:#491710}
+.header-score-player.green{background:#29430d}.header-score-player span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.header-score-player b{font-size:13px}
+#app[data-screen=play] .play-tools>button{flex-shrink:0;padding:7px!important;font-size:12px!important}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2119.js'))
+copyfile(css,Path('public/style-2119.css'))
+entry=html.read_text().replace('app-2118.js','app-2119.js').replace('style-2118.css','style-2119.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.8-rules','guindis-v2.11.9-header').replace('const FILES=[','const FILES=["app-2119.js","style-2119.css",'))

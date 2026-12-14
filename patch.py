@@ -71,3 +71,39 @@ subprocess.run(['node','--check',str(p)],check=True)
 assert 'names.length<20' in p.read_text()
 assert 'names.length>2' in p.read_text()
 assert len(list(Path('public/assets').glob('card-*.webp')))==99
+
+# V1.5: responsive premium interface
+s=p.read_text()
+s=s.replace('<h1>Guindis <span class="gold">VS</span> Piparracos</h1>','')
+s=s.replace("btn('♟ Jugadores','setup')","btn('<i>♟</i>Jugadores','setup')").replace("btn('▣ Cartas · 99','gallery')","btn('<i>▣</i>Cartas','gallery')").replace("btn('▤ Reglamento','help')","btn('<i>▤</i>Reglas','help')").replace("btn('⚙ Ajustes','settings')","btn('<i>⚙</i>Ajustes','settings')")
+s=s.replace('<p class="muted">TURNO DE</p><h1>${esc(game.players[game.turn])}</h1>','<div class="turn-banner"><p>TURNO DE</p><h1>${esc(game.players[game.turn])}</h1></div>')
+s=s.replace('<div class="grid">${btn(\'Ver reglas\',\'rules\')}${btn(\'Pasar\',\'next\')}</div>','')
+s=s.replace('V1.4','V1.5')
+p.write_text(s)
+css=Path('public/style.css')
+css.write_text(css.read_text()+"""
+body{background:radial-gradient(ellipse at 0 0,#a71a16 0,transparent 45%),radial-gradient(ellipse at 100% 20%,#427b09 0,transparent 45%),radial-gradient(ellipse at 90% 100%,#315d0c,transparent 45%),#080706;background-attachment:fixed}
+main{max-width:480px;padding-inline:14px}
+button{border:2px solid #e8ad38;border-radius:17px;background:linear-gradient(145deg,#39270e,#090807 65%);box-shadow:inset 0 0 0 1px #ffdb7555,inset 0 2px 3px #ffce5655,0 3px 0 #80500c,0 5px 12px #000b;font-weight:950}
+button.primary{border:3px solid #ffd66b;border-radius:26px;background:linear-gradient(170deg,#e83b24,#a40d0b 45%,#580604);text-shadow:1px 2px 2px #000,-1px -1px #000;color:white}
+#app[data-screen=home] .hero{width:100%;max-height:53dvh;border-radius:0;filter:drop-shadow(0 0 18px #f4a32b55)}
+#app[data-screen=home] .grid{gap:10px;margin:12px 0}
+#app[data-screen=home] .grid button{min-height:75px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;font-style:italic}
+#app[data-screen=home] .grid i{font-size:29px;color:#ffd46b;font-style:normal;line-height:1}
+.bar h2,.turn-banner h1{flex:1;border:2px solid #e5af39;border-radius:9px;background:linear-gradient(#2c1b09,#080706);box-shadow:inset 0 0 0 2px #6b400b,0 0 12px #ffbc3533;padding:8px;margin:8px 0;color:#ffe395;font-size:23px}
+.names{gap:8px;margin:12px 0;max-height:46dvh;overflow:auto;padding:3px}
+.names input{border:2px solid #d73527;border-radius:25px;background:linear-gradient(90deg,#9b1918,#230b08 60%);padding:10px 18px;font-weight:800}
+.names input:nth-child(even){border-color:#72bc2e;background:linear-gradient(90deg,#447d13,#101d08 60%)}
+.turn-banner p{margin:5px 0 0;font-weight:900;color:white;font-size:13px}
+.turn-banner h1{margin:4px auto 8px;max-width:80%;text-transform:none}
+#app[data-screen=play] .stage{width:min(100%,calc(59dvh * .716));margin:9px auto 15px}
+#app[data-screen=play] .face{border-radius:12px;box-shadow:0 0 0 2px #ffd36a,0 0 12px #df45ff,0 0 24px #a600ff88}
+#app[data-screen=play] .legendary .face{box-shadow:0 0 0 2px #ffd36a,0 0 24px #ffce42}
+.rule{border:2px solid #d73527;background:linear-gradient(110deg,#73130e,#1b0b09);padding:8px;text-align:left}
+.rule:nth-of-type(even){border-color:#76b833;background:linear-gradient(110deg,#355b0c,#101b08)}
+.rule img{width:70px;border-radius:7px}.rule span{flex:1;font-weight:800}
+@media(max-height:700px){#app[data-screen=home] .hero{max-height:44dvh}#app[data-screen=home] .grid button{min-height:60px}}
+""")
+html.write_text(html.read_text().replace('v=1400','v=1500').replace('href="style.css"','href="style.css?v=1500"'))
+sw.write_text(sw.read_text().replace('guindis-v1.4-rules','guindis-v1.5-premium'))
+subprocess.run(['node','--check',str(p)],check=True)

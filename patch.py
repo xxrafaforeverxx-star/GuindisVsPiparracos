@@ -333,3 +333,12 @@ css.write_text(css.read_text()+"""
 html.write_text(html.read_text().replace('v=2210','v=2300'))
 sw.write_text(sw.read_text().replace('guindis-v2.2.1-compact','guindis-v2.3-results'))
 subprocess.run(['node','--check',str(p)],check=True)
+
+# V2.3.1 remove redundant static game mode plaque
+s=p.read_text()
+s=s.replace('<div class="mode-label">Modo de juego</div><div class="mode-plaque">♠　Clásico (99 cartas)　♠</div>','')
+s=s.replace('V2.3','V2.3.1')
+p.write_text(s)
+html.write_text(html.read_text().replace('v=2300','v=2310'))
+sw.write_text(sw.read_text().replace('guindis-v2.3-results','guindis-v2.3.1-results'))
+subprocess.run(['node','--check',str(p)],check=True)

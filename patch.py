@@ -1307,3 +1307,46 @@ self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request
 ''')
 subprocess.run(['node','--check',str(sw)],check=True)
 print("V2.15 validated:",len(cards),"cards;",len(files),"offline resources")
+
+# V3.0 setup visual redesign, preserving existing controls
+s=p.read_text()
+s+='''
+function mountV3Setup(){
+ const namesPanel=app.querySelector(".names");
+ if(!namesPanel||app.dataset.screen==="home"||app.dataset.screen==="play")return;
+ app.classList.add("v3-setup");
+ if(app.querySelector(".v3-rivals"))return;
+ const hero=document.createElement("div");hero.className="v3-rivals";
+ hero.innerHTML='<img src="assets/avatar-guindi.png" alt="Guindis"><div><strong>NUEVA PARTIDA</strong><b>VS</b></div><img src="assets/avatar-piparraco.png" alt="Piparracos">';
+ const bar=app.querySelector(".bar");if(bar)bar.after(hero);else app.prepend(hero);
+}
+new MutationObserver(()=>{if(!app.querySelector(".names"))app.classList.remove("v3-setup");else mountV3Setup()}).observe(app,{childList:true,subtree:true});
+mountV3Setup();
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+#app.v3-setup{background:repeating-conic-gradient(from 12deg at 50% 20%,#ffffff05 0deg 9deg,transparent 9deg 20deg),radial-gradient(ellipse at 0% 15%,#9c160b,transparent 55%),radial-gradient(ellipse at 100% 15%,#477b0b,transparent 55%),#120b06!important;border:2px solid #d5a74e;border-radius:16px;padding:12px!important;box-shadow:inset 0 0 0 3px #4e2d0b;gap:10px}
+#app.v3-setup .v3-rivals{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center;min-height:110px;gap:4px;background:radial-gradient(ellipse,#f9c44744,transparent 70%);text-align:center}
+.v3-rivals img{width:100%;height:clamp(90px,17dvh,150px);object-fit:contain;filter:drop-shadow(0 3px 4px #000)}
+.v3-rivals strong{display:block;color:#fff0bd;font-family:Impact,'Arial Narrow',sans-serif;font-size:clamp(17px,5vw,25px);font-style:italic;text-shadow:2px 2px #54130a}
+.v3-rivals b{display:block;font:italic 900 42px Impact,sans-serif;color:#ffd65a;text-shadow:2px 3px #a83b08,4px 5px #000}
+#app.v3-setup .names{max-height:none;overflow:visible;gap:8px}
+#app.v3-setup .names input{background:linear-gradient(180deg,#fff1bc,#e5b967)!important;color:#291506!important;border:2px solid #b97d22!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #fff3b7,0 3px 0 #55250d!important;min-height:44px;font-weight:800}
+#app.v3-setup .names input::placeholder{color:#76501d}
+#app.v3-setup button{border:2px solid #f1c36a!important;border-radius:9px!important;box-shadow:inset 0 0 0 2px #80501c,0 3px 0 #382007!important;min-height:44px}
+#app.v3-setup button.primary{background:linear-gradient(#568d18,#173c05)!important;color:#fff6d3!important}
+#app.v3-setup select{border:2px solid #d7a64e;border-radius:8px;background:#28180d;color:#fff1cf;min-height:44px}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-3000.js')
+copyfile(css,root/'style-3000.css')
+entry=html.read_text().replace('app-2150.js','app-3000.js').replace('style-2150.css','style-3000.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for q in (root/'app-2150.js',root/'style-2150.css'):
+    if q.name not in entry:q.unlink()
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.15.0','guindis-v3.0.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

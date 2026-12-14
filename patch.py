@@ -855,3 +855,41 @@ entry=html.read_text().replace('app-2112.js','app-2113.js')
 html.write_text(entry)
 Path('public/menu-272.html').write_text(entry)
 sw.write_text(sw.read_text().replace('guindis-v2.11.2-help','guindis-v2.11.3-failed').replace('const FILES=[','const FILES=["app-2113.js",'))
+
+# V2.11.4 optional drink tally, descriptive only
+s=p.read_text()
+s=s.replace('function extras(){','function extras(){',1)
+s=s.replace('function battleControls(){','function battleControls(){',1)
+s=s.replace('function finalStats(){','function finalStats(){',1)
+s=s.replace('award("⚠️","Más infracciones",best("faults"))','award("⚠️","Más infracciones",best("faults"))+award("🍺","Más tragos registrados",drinkSummary())')
+s=s.replace('best("faults")+\'</p></div>','best("faults")+\'</p><p>🍺 Más tragos registrados: \'+drinkSummary()+\'</p></div>')
+s+='''
+function drinkSummary(){
+ const counts=game.players.map((_,i)=>game.drinks?.[i]||0),max=Math.max(0,...counts);
+ return max?game.players.filter((_,i)=>counts[i]===max).map(esc).join(", ")+" · "+max+" tragos":"Sin registro";
+}
+function attachDrinkLog(){
+ if(!game?.current||!game.players?.length)return;
+ const panel=app.querySelector(".extras");
+ if(!panel||panel.querySelector(".drink-log"))return;
+ const el=document.createElement("details");el.className="drink-log tool-panel";
+ el.innerHTML='<summary>🍺 Registro de tragos</summary><select aria-label="Jugador">'+game.players.map((n,i)=>'<option value="'+i+'" '+(i===game.turn?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select><p class="drink-count"></p><button type="button" class="drink-add">Registrar +1</button><button type="button" class="drink-sub">Corregir −1</button><small>Registro opcional, sin puntos. Incluye bebidas sin alcohol.</small>';
+ const select=el.querySelector("select"),refresh=()=>{el.querySelector(".drink-count").textContent=(game.drinks?.[+select.value]||0)+" tragos registrados"};
+ select.addEventListener("change",refresh);
+ for(const [cls,delta] of [[".drink-add",1],[".drink-sub",-1]])el.querySelector(cls).addEventListener("click",()=>{game.drinks??=game.players.map(()=>0);const i=+select.value;game.drinks[i]=Math.max(0,(game.drinks[i]||0)+delta);save();refresh()});
+ panel.append(el);refresh();
+}
+new MutationObserver(attachDrinkLog).observe(app,{childList:true,subtree:true});
+attachDrinkLog();
+'''
+p.write_text(s)
+css.write_text(css.read_text()+"""
+.drink-log{margin:8px 0;padding:8px}.drink-log select{max-width:100%;margin:8px}.drink-log small{display:block;color:#d4bf96;margin:8px}.drink-log button{margin:4px}
+""")
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,Path('public/app-2114.js'))
+copyfile(css,Path('public/style-2114.css'))
+entry=html.read_text().replace('app-2113.js','app-2114.js').replace('style-2112.css','style-2114.css')
+html.write_text(entry)
+Path('public/menu-272.html').write_text(entry)
+sw.write_text(sw.read_text().replace('guindis-v2.11.3-failed','guindis-v2.11.4-drinks').replace('const FILES=[','const FILES=["app-2114.js","style-2114.css",'))

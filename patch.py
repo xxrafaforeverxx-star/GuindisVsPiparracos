@@ -2503,3 +2503,55 @@ w=sw.read_text().replace('guindis-v2.24.1','guindis-v2.25.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.2: reliable player paging and compact, aligned live controls.
+s=p.read_text()
+a=s.index('let setupPage=0;')
+part=s[a:]
+part=part.replace('let setupPage=0;','let setupPage=0,setupLastCount=0;')
+part=part.replace('const maxPage=Math.ceil(players.length/2)-1;setupPage=Math.max(0,Math.min(setupPage,maxPage));','const maxPage=Math.ceil(players.length/2)-1;if(setupLastCount&&players.length>setupLastCount)setupPage=maxPage;setupLastCount=players.length;setupPage=Math.max(0,Math.min(setupPage,maxPage));')
+part=part.replace('input.placeholder="Jugador "+(i+1);item.append(input,...buttons);','''input.placeholder="Jugador "+(i+1);
+ input.setAttribute("aria-label","Jugador "+(i+1));
+ buttons.forEach((b,k)=>{b.replaceChildren();const pic=document.createElement("img");pic.src="assets/avatar-"+(k?"piparraco":"guindi")+".png";pic.alt="";const label=document.createElement("span");label.textContent=k?"PIPARRACO":"GUINDI";b.append(pic,label)});
+ item.append(input,...buttons);''')
+part=part.replace('place(item,"sp-player-slot",5,i%2?35.6:26.7,90,7.8)','place(item,"sp-player-slot",5,i%2?35.5:26.7,90,7.5)')
+part=part.replace('prev.textContent="‹";next.textContent="›"','prev.textContent="◀";next.textContent="▶"')
+part=part.replace('status.textContent=(setupPage+1)+" / "+(maxPage+1)','status.textContent=(setupPage*2+1)+"–"+Math.min(players.length,setupPage*2+2)+" / "+players.length')
+part=part.replace('place(pager,"sp-pages",34,43.5,32,1.9)','place(pager,"sp-pages",27,42.9,46,2.9)')
+part=part.replace('place(classic,"sp-mode",6,49.8,43,9);place(battle,"sp-mode",52,49.8,42,9);','place(classic,"sp-mode",6.5,49.8,42.5,8.7);place(battle,"sp-mode",52,49.8,41.5,8.7);')
+part=part.replace('classic.textContent="CLÁSICO (INDIVIDUAL)";battle.textContent="GUINDIS VS PIPARRACOS (EQUIPOS)";','classic.innerHTML="<span>♟</span>CLÁSICO<small>INDIVIDUAL</small>";battle.innerHTML="<span>♟♟</span>GUINDIS VS PIPARRACOS<small>POR EQUIPOS</small>";')
+assert 'setupLastCount=players.length' in part and 'b.replaceChildren()' in part
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2520.js')
+css.write_text(css.read_text()+"""
+#app .sp-board .sp-player{grid-template-columns:37% 29% 32%;gap:1%;padding:1.5%;background:linear-gradient(110deg,#3b100a,#130b06,#123105);border:1px solid #ffc95e}
+#app .sp-board .sp-player button{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:3px!important;overflow:hidden!important;white-space:nowrap!important;font-size:2.9cqw!important;line-height:1!important;letter-spacing:0!important}
+#app .sp-board .sp-player button img{position:static!important;width:6.5cqw!important;height:6.5cqw!important;max-width:30%!important;flex:0 0 auto!important;object-fit:contain!important;margin:0!important;border:0!important}
+#app .sp-board .sp-player button span{display:block!important;position:static!important;min-width:0;white-space:nowrap!important;font-size:inherit!important}
+#app .sp-board .sp-player button[aria-pressed=false] img{filter:grayscale(1)}
+#app .sp-board .sp-player input{font-size:4cqw!important}
+#app .sp-board .sp-pages{z-index:8;background:#180d06;border:1px solid #d6a64c;border-radius:20px;gap:4px;padding:0 2px;color:#ffe9b0;font-size:3.1cqw;font-weight:900}
+#app .sp-board .sp-pages button{display:grid!important;place-items:center!important;width:24%!important;height:100%!important;min-height:0!important;padding:0!important;margin:0!important;font-size:3.8cqw!important;line-height:1!important;border-radius:20px!important}
+#app .sp-board .sp-mode{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:2px!important;font-size:3.6cqw!important;line-height:1!important;position:absolute!important;overflow:hidden!important}
+#app .sp-board .sp-mode span{font-size:5.5cqw;color:#ffdb78}
+#app .sp-board .sp-mode small{font-size:2.7cqw;color:#ffe9b4}
+#app .sp-board .sp-mode.sp-selected::after{position:absolute;right:4%;top:5%;font-size:4cqw;background:#146700;border:1px solid #b8ff85;border-radius:50%;padding:2px;content:"✓"}
+#app .sp-board .sp-category.sp-off{background:#0005!important}
+#app .sp-board .sp-category::after{right:1px;top:1px;font-size:3cqw}
+""")
+copyfile(css,root/'style-2520.css')
+entry=html.read_text().replace('app-2510.js','app-2520.js').replace('style-2510.css','style-2520.css')
+assert 'app-2520.js' in entry and 'style-2520.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2510.js','style-2510.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.1','guindis-v2.25.2')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

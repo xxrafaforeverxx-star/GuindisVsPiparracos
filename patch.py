@@ -1406,3 +1406,30 @@ files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q
 w=sw.read_text().replace('guindis-v2.16.1','guindis-v2.16.2')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
+
+
+# V2.16.3 duel loser penalty and rules
+s=p.read_text()
+needle='game.records[i].points+=3;'
+assert needle in s
+s=s.replace(needle,needle+'const loser=i===first?Number(d.querySelector("select").value):first;game.records[loser].points-=1;if(game.mode==="battle")game.score[game.teams?.[loser]||"guindi"]-=1;',1)
+s=s.replace('<p>3 puntos en juego</p>','<p>Ganador +3 puntos · Perdedor −1 punto</p>')
+needle='<b>+3</b></div>'
+a=s.index('function scoringHelp(){')
+b=s.index('function attachScoringHelp(){',a)
+part=s[a:b]
+assert needle in part
+part=part.replace(needle,needle+'<div><span>Duelo perdido</span><b class="negative">−1</b></div>',1)
+part=part.replace('En duelos puntúa el ganador.','En duelos el ganador suma 3 puntos y el perdedor resta 1.')
+s=s[:a]+part+s[b:]
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2163.js')
+entry=html.read_text().replace('app-2162.js','app-2163.js')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.16.2','guindis-v2.16.3')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

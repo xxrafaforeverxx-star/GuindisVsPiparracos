@@ -2063,3 +2063,35 @@ w=sw.read_text().replace('guindis-v2.22.1','guindis-v2.22.2')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.22.3: precise hit areas over original artwork; remove duplicate labels.
+css.write_text(css.read_text()+"""
+#app .gp-board .play-tools{left:0;top:11.7%;width:100%;height:8.4%;display:block!important}
+#app .gp-board .play-tools>button{position:absolute!important;top:0;width:16%!important;max-width:none!important;height:100%!important;min-width:0!important;opacity:0!important}
+#app .gp-board .play-tools>button:first-child{left:1%}
+#app .gp-board .play-tools>button:last-child{right:1%;opacity:1!important;background:radial-gradient(ellipse,#39230e,#110803 80%)!important;border:0!important;border-radius:20px!important;font-size:3.1cqw!important;white-space:nowrap!important;width:14%!important;right:2%;height:76%!important;top:12%;text-shadow:1px 2px #000}
+#app .gp-board .header-score{position:absolute;left:18.5%;top:0;width:62.5%;height:100%;padding:0!important;background:transparent!important;display:block!important}
+#app .gp-board .header-score-title{position:absolute;top:-7%;left:29%;width:43%;height:33%;display:flex;align-items:center;justify-content:center;background:#1a0e06;border-radius:12px;font-size:2.7cqw;letter-spacing:0}
+#app .gp-board .header-score-list{position:absolute;left:2%;top:37%;width:96%;height:48%;max-height:none;gap:2%;align-items:stretch}
+#app .gp-board .header-score-player{min-height:0;border-radius:7px;line-height:1;align-items:center;padding:0 6px;font-size:3.4cqw}
+#app .gp-board .header-score-player b{font-size:3.8cqw}
+#app .gp-board .turn-banner{left:17%;top:24.2%;width:66%;height:6.8%}
+#app .gp-board .turn-banner h1{position:relative;display:flex!important;justify-content:center;padding-left:17%!important;overflow:visible!important}
+#app .gp-board .turn-banner h1 .turn-avatar{left:15.5%;top:50%;width:10cqw!important;height:10cqw!important;transform:translate(-50%,-50%);border-radius:50%!important}
+.gp-meta{left:24%;top:32.2%;width:52%;height:4.2%;border:0;background:#1c0d05;box-shadow:none}
+.gp-card{top:37.5%;height:43.5%;background:none;overflow:hidden}
+#app .gp-card>.duel-art,#app .gp-card>img{width:min(100cqw,calc(100cqh * 63 / 88))!important;max-height:100%!important}
+.gp-actions{background:#180905;top:83%;height:10%;padding:2px;gap:5px}
+#app .gp-actions button{font-size:clamp(11px,3.8cqw,24px)!important;border-radius:24px!important}
+""")
+copyfile(css,root/'style-2223.css')
+entry=html.read_text().replace('style-2222.css','style-2223.css')
+assert 'style-2223.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.22.2','guindis-v2.22.3')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

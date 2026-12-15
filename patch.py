@@ -1625,3 +1625,56 @@ w=sw.read_text().replace('guindis-v2.18.1','guindis-v2.19.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.19.1 unified branded confirmations and notices
+s=p.read_text()
+# Keep synchronous control flow in existing click handlers: replay only after approval.
+s=re.sub(r'(?<![\w.])confirm\s*\(', 'gvConfirm(', s)
+s=re.sub(r'(?<![\w.])alert\s*\(', 'gvAlert(', s)
+s+='''
+var gvActiveButton=null,gvApproved=null;
+function gvDialog(message,yes,no,options={}){
+ if(document.querySelector(".gv-modal"))return;
+ const d=document.createElement("dialog");d.className="gv-modal gv-confirm";
+ d.innerHTML='<section><div class="gv-portraits"><img src="assets/avatar-guindi.png" alt=""><img src="assets/avatar-piparraco.png" alt=""></div><h2>GUINDIS VS PIPARRACOS TE DICE</h2><h3></h3><button type="button" class="gv-yes"></button><button type="button" class="gv-no">Cancelar</button></section>';
+ d.querySelector("h3").textContent=String(message);
+ const accept=d.querySelector(".gv-yes"),cancel=d.querySelector(".gv-no");
+ accept.textContent=options.accept||"Aceptar";cancel.hidden=!no;
+ let settled=false;const finish=ok=>{if(settled)return;settled=true;d.close();d.remove();if(ok)yes?.();else no?.()};
+ accept.onclick=()=>finish(true);cancel.onclick=()=>finish(false);
+ d.addEventListener("cancel",e=>{e.preventDefault();finish(false)});
+ document.body.append(d);d.showModal();(no?cancel:accept).focus();
+}
+function gvAlert(message){gvDialog(message,()=>{},null,{accept:"Entendido"})}
+function gvConfirm(message){
+ const button=gvActiveButton,gameAtRequest=game,state=game?JSON.stringify(game):null;
+ if(gvApproved&&gvApproved.button===button&&gvApproved.message===String(message)){gvApproved=null;return true}
+ if(!button){gvAlert(message);return false}
+ gvDialog(message,()=>{if(!button.isConnected||game!==gameAtRequest||(game&&JSON.stringify(game)!==state))return;gvApproved={button,message:String(message)};try{button.click()}finally{gvApproved=null}},()=>button.focus(),{accept:"Confirmar"});
+ return false;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;gvActiveButton=b;queueMicrotask(()=>{if(gvActiveButton===b)gvActiveButton=null})},true);
+'''
+# Existing new-game dialog uses the same shared visual language.
+s=s.replace('<h2>GUINDIS VS PIPARRACOS</h2><h3>¿Nueva partida?</h3>','<h2>GUINDIS VS PIPARRACOS TE DICE</h2><h3>¿Nueva partida?</h3>')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2191.js')
+css.write_text(css.read_text()+"""
+dialog.gv-modal.gv-confirm{position:fixed;inset:0;margin:auto;padding:0;width:min(90vw,360px);height:max-content;max-height:88dvh;overflow:auto;background:transparent;border:0;color:#fff0ce;box-shadow:none;display:none}
+dialog.gv-modal.gv-confirm[open]{display:block;animation:arenaEnter .25s ease-out}
+dialog.gv-modal::backdrop{background:#000c;backdrop-filter:blur(3px)}
+dialog.gv-modal.gv-confirm section{width:100%;margin:0;padding:20px 16px}
+.gv-modal .gv-portraits{display:flex;justify-content:center;gap:8px}.gv-modal h2{font-size:16px;letter-spacing:1px;line-height:1.3}.gv-modal h3{font-size:20px;line-height:1.35;overflow-wrap:anywhere}.gv-modal .gv-no[hidden]{display:none!important}.gv-modal .gv-no{background:#25180e;color:#ffe5a0;border:1px solid #a87b32;border-radius:12px}
+""")
+copyfile(css,root/'style-2191.css')
+entry=html.read_text().replace('app-2190.js','app-2191.js').replace('style-2190.css','style-2191.css')
+assert 'app-2191.js' in entry and 'style-2191.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.19.0','guindis-v2.19.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

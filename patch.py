@@ -2009,3 +2009,30 @@ w=sw.read_text().replace('guindis-v2.21.0','guindis-v2.22.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.22.1: larger card and integrated gold controls
+css.write_text(css.read_text()+"""
+#app .gp-board .play-tools{background:transparent!important;gap:4px}
+#app .gp-board .play-tools>button,.gp-board .header-score,#app .gp-board .turn-banner h1{border:3px solid transparent!important;background:linear-gradient(#49300f,#130904) padding-box,var(--gold-edge) border-box!important;box-shadow:inset 0 0 5px #ffd36b99,0 0 8px #ffbd4266!important;border-radius:16px!important}
+.gp-board .header-score-player{background:linear-gradient(#c42a17,#650800);border-radius:7px}.gp-board .header-score-player.green{background:linear-gradient(#65a815,#245000)}
+#app .gp-board .turn-banner{left:16.5%;width:67%;top:24%;height:7.3%}
+.gp-meta{background:linear-gradient(#38200a,#140905);box-shadow:0 0 6px #ffae4077}
+.gp-card{left:9%;top:37.5%;width:82%;height:44%;background:radial-gradient(ellipse,#321509,#100904 68%,transparent 84%);border-radius:18px}
+#app .gp-card img{width:auto!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border-radius:12px!important;box-shadow:0 0 0 2px #ffdc72,0 0 14px #ffb52e!important}
+.gp-card .duel-art{display:grid!important;place-items:center;position:relative;width:auto!important;max-width:100%;height:100%;max-height:100%;aspect-ratio:63/88}
+#app .gp-card .duel-art img{width:100%!important;height:100%!important}
+.gp-actions{border:0;background:#190906;border-radius:18px;gap:5px}
+#app .gp-actions button{border:3px solid transparent!important;border-radius:20px!important;background:linear-gradient(#ff6541,#d2220d 32%,#8d0804 65%,#b81708) padding-box,var(--gold-edge) border-box!important;box-shadow:inset 0 2px 3px #fff4bfaa,inset 0 -3px 4px #5b0501,0 0 6px #ffc44e88!important}
+#app .gp-actions button[data-act=arena]{background:linear-gradient(#d97cf9,#8523b9 40%,#4c0876 75%,#9e2bc7) padding-box,var(--gold-edge) border-box!important}
+""")
+copyfile(css,root/'style-2221.css')
+entry=html.read_text().replace('style-2220.css','style-2221.css')
+assert 'style-2221.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.22.0','guindis-v2.22.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

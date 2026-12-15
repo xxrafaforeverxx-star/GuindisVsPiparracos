@@ -2915,3 +2915,48 @@ w=sw.read_text().replace('guindis-v2.25.7','guindis-v2.25.8')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.9: restore proven start hit target and mask original mode badges.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+old='place(startButton,"sp4-start",6,89.3,88,7.8);'
+assert old in part
+part=part.replace(old,'place(startButton,"sp4-hit",6,89.3,88,7.8);',1)
+part=part.replace('startButton.setAttribute("aria-disabled",String(!ready));','startButton.removeAttribute("aria-disabled");startButton.disabled=false;',1)
+# Use the same validated start action as the original setup, without relying on the moved button handler.
+needle='startButton.setAttribute("aria-label",ready?"Empezar partida":!validDeck?"Selecciona al menos una categoría":"Elige jugadores de ambos equipos");'
+assert needle in part
+part=part.replace(needle,needle+'''
+ startButton.addEventListener("click",e=>{
+ e.preventDefault();e.stopImmediatePropagation();
+ if(!ids.some(id=>!excluded.includes(cat(id)))){alert("Selecciona al menos una categoría. Pulsa TODAS para activarlas.");return}
+ if(mode==="battle"&&new Set(names.map((_,i)=>teams[i]||"guindi")).size<2){alert("Elige jugadores de ambos equipos");return}
+ start();
+ },true);
+ ''',1)
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2590.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board button[data-act="start"].sp4-hit{opacity:1!important;z-index:20!important;pointer-events:auto!important;display:block!important;background:transparent!important;color:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;font-size:0!important;padding:0!important;border-radius:30px!important;touch-action:manipulation}
+#app .sp4-board button[data-act="start"].sp4-blocked{background:#0005!important}
+#app .sp4-board .sp4-reason{pointer-events:none!important;z-index:21}
+#app .sp4-board .sp4-mode::after{right:3.3%;top:-1.6%;width:7.3cqw;height:7.3cqw;border:2px solid #ffe6af;box-shadow:0 0 0 2px #19120a;font-size:4.7cqw;pointer-events:none}
+#app .sp4-board .sp4-mode[data-act="mode:battle"]::after{right:3.1%}
+""")
+copyfile(css,root/'style-2590.css')
+entry=html.read_text().replace('app-2580.js','app-2590.js').replace('style-2580.css','style-2590.css')
+assert 'app-2590.js' in entry and 'style-2590.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2580.js','style-2580.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.8','guindis-v2.25.9')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -2616,3 +2616,116 @@ w=sw.read_text().replace('guindis-v2.25.2','guindis-v2.25.3')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.4: single continuous illustrated setup with a scrollable player list.
+copyfile(Path('setup-premium-v254.webp'),root/'assets/setup-premium-v254.webp')
+setup_bytes=(root/'assets/setup-premium-v254.webp').read_bytes()
+assert setup_bytes[:4]==b'RIFF' and setup_bytes[8:12]==b'WEBP'
+setup_uri='data:image/webp;base64,'+base64.b64encode(setup_bytes).decode('ascii')
+s=p.read_text()
+a=s.index('let setupPage=0,setupLastCount=0;')
+s=s[:a]+'''
+let setupLastCount=0,setupScroll=0;
+function mountPremiumSetup(){
+ if(app.dataset.screen!=="setup"||app.querySelector(".sp4-board"))return;
+ const players=[...app.querySelectorAll(".player-choice")];
+ const get=a=>app.querySelector('button[data-act="'+a+'"]');
+ const minus=get("minus"),plus=get("plus"),classic=get("mode:classic"),battle=get("mode:battle"),goal=app.querySelector(".classic-target"),back=app.querySelector(".bar button"),startButton=get("start");
+ if(!players.length||!minus||!plus||!classic||!battle||!goal||!back||!startButton)return;
+ const cats=["Prohibición","Cambio de reglas","Reto","Bebida","Yo nunca","Acción gamberra","Duelo","Especial"];
+ const categoryButtons=cats.map(c=>get("category:"+c)||get("category:"+c+"es"));
+ if(categoryButtons.some(b=>!b))return;
+ const original=[...app.children];
+ const board=document.createElement("section");board.className="sp4-board";
+ const place=(node,cls,x,y,w,h)=>{node.classList.add("sp4-slot",cls);Object.assign(node.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});board.append(node)};
+ place(back,"sp4-hit",4,9.5,16,4.2);
+ place(minus,"sp4-hit",27,16.5,12,3.8);place(plus,"sp4-hit",61,16.5,12,3.8);
+ const count=document.createElement("div");count.textContent=players.length;place(count,"sp4-count",40,16.5,20,3.8);
+ const title=document.createElement("div");title.textContent="JUGADORES ("+players.length+")";place(title,"sp4-title",32,23.1,36,2.4);
+ const list=document.createElement("div");list.className="sp4-list";list.setAttribute("aria-label","Lista desplazable de jugadores");
+ players.forEach((row,i)=>{
+ const input=row.querySelector("input"),buttons=[...row.querySelectorAll(".team-choice button")];
+ if(!input||buttons.length!==2)return;
+ const item=document.createElement("div");item.className="sp4-player";
+ const number=document.createElement("span");number.className="sp4-num";number.textContent=i+1;
+ input.placeholder="Jugador "+(i+1);input.setAttribute("aria-label","Jugador "+(i+1));
+ buttons.forEach((b,k)=>{b.replaceChildren();const pic=document.createElement("img");pic.src="assets/avatar-"+(k?"piparraco":"guindi")+".png";pic.alt="";const label=document.createElement("span");label.textContent=k?"PIPARRACO":"GUINDI";b.append(pic,label)});
+ item.append(number,input,...buttons);list.append(item);
+ });
+ place(list,"sp4-list-slot",4.8,25.9,90.4,16.5);
+ const controls=document.createElement("div");controls.className="sp4-list-tools";
+ const add=document.createElement("button");add.type="button";add.textContent="+ Añadir jugador";add.disabled=players.length>=20;add.onclick=()=>plus.click();
+ const hint=document.createElement("span");hint.textContent=players.length>4?"↕ Desliza la lista":"2–20 jugadores";
+ const remove=document.createElement("button");remove.type="button";remove.textContent="− Quitar último";remove.disabled=players.length<=2;remove.onclick=()=>minus.click();
+ controls.append(add,hint,remove);place(controls,"sp4-tools-slot",4.8,42.6,90.4,3.9);
+ const added=setupLastCount>0&&players.length>setupLastCount;setupLastCount=players.length;
+ list.addEventListener("scroll",()=>{setupScroll=list.scrollTop},{passive:true});
+ place(classic,"sp4-mode",6.5,51.2,43,7.8);place(battle,"sp4-mode",51.5,51.2,42,7.8);
+ classic.classList.toggle("sp4-on",mode==="classic");battle.classList.toggle("sp4-on",mode==="battle");
+ classic.setAttribute("aria-pressed",String(mode==="classic"));battle.setAttribute("aria-pressed",String(mode==="battle"));
+ classic.innerHTML="<span>♟</span>CLÁSICO<small>Individual</small>";battle.innerHTML="<span>♟♟</span>GUINDIS VS PIPARRACOS<small>Por equipos</small>";
+ place(goal,"sp4-goal",26,63.5,48,3.2);
+ const slots=[[5.8,73,21,6.1],[28.7,73,21,6.1],[51.3,73,21,6.1],[74,73,20.5,6.1],[5.8,80.4,21,6.1],[28.7,80.4,21,6.1],[51.3,80.4,21,6.1],[74,80.4,20.5,6.1]];
+ categoryButtons.forEach((b,i)=>{const enabled=!excluded.includes(b.dataset.act.slice(9));b.classList.toggle("sp4-off",!enabled);b.setAttribute("aria-pressed",String(enabled));place(b,"sp4-category",...slots[i])});
+ const reset=document.createElement("button");reset.type="button";reset.textContent="Todas";reset.className="sp4-reset";reset.onclick=()=>{excluded=[];save();render()};place(reset,"sp4-reset-slot",76,68.8,19,3.1);
+ place(startButton,"sp4-hit",6,89.3,88,7.8);
+ for(const node of original)node.remove();app.append(board);
+ list.scrollTop=added?list.scrollHeight:setupScroll;
+}
+new MutationObserver(mountPremiumSetup).observe(app,{childList:true,attributes:true,attributeFilter:["data-screen"]});
+mountPremiumSetup();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2540.js')
+css.write_text(css.read_text()+"""
+body:has(.sp4-board){margin:0!important;overflow:hidden!important;background:#100905!important}
+#app[data-screen=setup]:has(.sp4-board){width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;display:grid!important;place-items:center!important}
+#app .sp4-board{position:relative;width:min(100vw,65dvh);height:100dvh;overflow:hidden;container-type:inline-size;background:url('"""+setup_uri+"""') center/100% 100% no-repeat}
+#app .sp4-board .sp4-slot{position:absolute!important;box-sizing:border-box!important;margin:0!important;min-height:0!important;min-width:0!important;max-width:none!important}
+#app .sp4-hit{opacity:0!important;cursor:pointer}
+#app .sp4-hit:focus-visible{opacity:1!important;outline:2px solid white}
+.sp4-count,.sp4-title{display:grid;place-items:center;background:#100e08;color:#fff4d6;font-weight:900;line-height:1;text-align:center}
+.sp4-count{font-size:7cqw}.sp4-title{font-size:3.5cqw;border-radius:20px}
+#app .sp4-list{display:flex;flex-direction:column;gap:4px;padding:4px 5px;background:linear-gradient(100deg,#310c07,#100b06 50%,#132805);border-radius:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#d6ad50 #190f07}
+#app .sp4-player{display:grid;grid-template-columns:8% 35% 26% 29%;gap:0.66%;align-items:center;flex:0 0 max(30px,calc((100dvh * .165 - 20px)/4));min-height:0}
+.sp4-num{display:grid;place-items:center;border:1px solid #edbf5c;border-radius:50%;aspect-ratio:1;color:#ffe9ac;background:#201207;font-size:3.6cqw;font-weight:900}
+#app .sp4-player input,#app .sp4-player button{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;margin:0!important;padding:0 3px!important;border:1px solid #e8bc5c!important;border-radius:8px!important;box-shadow:none!important}
+#app .sp4-player input{font-family:Arial,sans-serif!important;font-size:max(16px,3.5cqw)!important;background:#141110!important;color:#fff!important;text-align:center}
+#app .sp4-player button{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;gap:2px!important;overflow:hidden!important;white-space:nowrap!important;background:linear-gradient(#45413e,#191615)!important;color:#aaa!important;font-size:2.7cqw!important;line-height:1!important}
+#app .sp4-player button img{width:5.7cqw!important;height:5.7cqw!important;max-width:29%!important;object-fit:contain!important;margin:0!important;border:0!important;flex:none!important}
+#app .sp4-player button span{font-size:inherit!important;white-space:nowrap!important}
+#app .sp4-player button[aria-pressed=true]{background:linear-gradient(#fa3525,#780600)!important;color:#fff!important;box-shadow:inset 0 0 4px #ffcf69!important}
+#app .sp4-player button:last-child[aria-pressed=true]{background:linear-gradient(#78c819,#194600)!important}
+#app .sp4-player button[aria-pressed=false] img{filter:grayscale(1)}
+#app .sp4-list-tools{display:grid;grid-template-columns:34% 30% 34%;gap:1%;align-items:center;padding:2px;background:#1a1008;border-radius:8px}
+#app .sp4-list-tools button,#app .sp4-reset{min-height:0!important;height:100%!important;margin:0!important;padding:0 3px!important;border:1px solid #ffd16b!important;border-radius:10px!important;background:linear-gradient(#604018,#170c04)!important;color:#fff1ce!important;font-size:2.9cqw!important;line-height:1!important}
+.sp4-list-tools span{text-align:center;color:#ffe6a5;font-size:2.6cqw;font-weight:700}
+#app .sp4-mode{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:1px!important;background:linear-gradient(#b01c0b,#470400)!important;color:#fff7d9!important;border:2px solid #e4ad43!important;border-radius:14px!important;font-size:3.6cqw!important;line-height:1!important;padding:2px!important;box-shadow:none!important}
+#app .sp4-mode[data-act="mode:battle"]{background:linear-gradient(#4b9410,#153900)!important}
+#app .sp4-mode span{font-size:4.7cqw;color:#ffdd7d}
+#app .sp4-mode small{font-size:2.8cqw}
+#app .sp4-mode.sp4-on{border-color:#fff1a3!important;box-shadow:inset 0 0 8px #fff3a1,0 0 7px #ffdf64!important}
+#app .sp4-mode::after{content:"";position:absolute;right:4%;top:6%;width:4cqw;height:4cqw;border:1px solid #fff3c9;border-radius:50%;background:#170d07}
+#app .sp4-mode.sp4-on::after{content:"✓";display:grid;place-items:center;background:#218d0b;color:white;font:900 3cqw Arial}
+#app .sp4-goal{background:#211306!important;color:#fff4d1!important;border:0!important;border-radius:8px!important;font-size:4cqw!important;text-align:center;padding:0!important}
+#app .sp4-category{background:transparent!important;color:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;font-size:0!important;padding:0!important;border-radius:12px!important}
+#app .sp4-category::after{content:"✓";position:absolute;right:0;top:0;width:5cqw;height:5cqw;display:grid;place-items:center;background:#169a0c;color:#fff;border:1px solid white;border-radius:50%;font:900 3.8cqw Arial}
+#app .sp4-category.sp4-off{background:#0009!important}
+#app .sp4-category.sp4-off::after{content:"×";background:#9e160b}
+""")
+copyfile(css,root/'style-2540.css')
+entry=html.read_text().replace('app-2530.js','app-2540.js').replace('style-2530.css','style-2540.css')
+assert 'app-2540.js' in entry and 'style-2540.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2530.js','style-2530.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.3','guindis-v2.25.4')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+assert all(name in files for name in ('app-2540.js','style-2540.css','assets/setup-premium-v254.webp'))
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

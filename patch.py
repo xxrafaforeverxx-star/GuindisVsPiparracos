@@ -1855,3 +1855,29 @@ w=sw.read_text().replace('guindis-v2.19.3','guindis-v2.20.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.20.1: edge-to-edge final background and useful compact statistics.
+s=p.read_text()
+old='[game.stats?.wildUsed||0,"Comodines"]'
+assert old in s
+s=s.replace(old,'[rows.reduce((n,x)=>n+x.w,0),"Duelos"]')
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2201.js')
+css.write_text(css.read_text()+"""
+body:has(.fp-final){background:#100805 url('assets/final-premium.webp') center center / cover no-repeat!important;position:relative;min-height:100dvh!important}
+body:has(.fp-final)::before{content:"";position:fixed;inset:0;background:inherit;filter:blur(16px);transform:scale(1.09);pointer-events:none;z-index:0}
+#app:has(.fp-final){position:relative;z-index:1;background:transparent!important}
+.fp-stat small{white-space:nowrap;font-size:2.7cqw;overflow-wrap:normal}
+""")
+copyfile(css,root/'style-2201.css')
+entry=html.read_text().replace('app-2200.js','app-2201.js').replace('style-2200.css','style-2201.css')
+assert 'app-2201.js' in entry and 'style-2201.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.20.0','guindis-v2.20.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

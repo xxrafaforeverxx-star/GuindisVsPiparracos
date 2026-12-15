@@ -1881,3 +1881,57 @@ w=sw.read_text().replace('guindis-v2.20.0','guindis-v2.20.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.21 premium duel, preserve existing scoring handler and rival filtering
+copyfile(Path('duel-premium.webp'),root/'assets/duel-premium.webp')
+s=p.read_text()
+a=s.index('function duelArena(){')
+b=s.index('const paint=()=>',a)
+c=s.index(';paint();',b)
+s=s[:b]+'''let selected=rivals[0];const paint=()=>{
+ const second=selected;
+ const team=i=>game.teams?.[i]==="piparraco"?"piparraco":"guindi";
+ const slot=(cls,x,y,w,h,body)=>'<div class="dp-slot '+cls+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%">'+body+'</div>';
+ const fighter=(i,x)=>slot("dp-face "+team(i),x,36.5,27.2,20.4,'<img src="assets/avatar-'+team(i)+'.png" alt="">')+slot("dp-name "+team(i),x,56.2,27.2,4.4,esc(game.players[i]));
+ d.classList.add("duel-premium");
+ d.innerHTML='<section class="dp-board"><img class="dp-art" src="assets/duel-premium.webp" alt="">'+slot("dp-select",27,29.3,46,4.2,'<button data-picker type="button">'+esc(game.players[second])+' ▾</button>')+slot("dp-arrow",18,29,8,5,'<button data-step="-1" aria-label="Rival anterior"></button>')+slot("dp-arrow",74,29,8,5,'<button data-step="1" aria-label="Rival siguiente"></button>')+fighter(first,11.4)+fighter(second,61.1)+slot("dp-winner "+team(first),7.8,79.8,40,7.2,'<button data-winner="'+first+'">👑 '+esc(game.players[first])+' +3</button>')+slot("dp-winner "+team(second),52.3,79.8,40,7.2,'<button data-winner="'+second+'">👑 '+esc(game.players[second])+' +3</button>')+slot("dp-cancel",30,90.5,40,6.1,'<button data-close aria-label="Cancelar"></button>')+'</section>';
+ }'''+s[c:]
+# Intercept only rival controls; original scoring and close listener remains intact.
+needle=';paint();d.addEventListener("change",paint);'
+assert needle in s
+s=s.replace(needle,''';paint();d.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.step!==undefined){selected=rivals[(rivals.indexOf(selected)+Number(b.dataset.step)+rivals.length)%rivals.length];paint();return}
+ if(b.hasAttribute("data-picker")){
+ const old=d.querySelector(".dp-picker");if(old){old.remove();return}
+ const menu=document.createElement("div");menu.className="dp-picker";
+ rivals.forEach(i=>{const btn=document.createElement("button");btn.type="button";btn.textContent=game.players[i];btn.onclick=()=>{selected=i;paint()};menu.append(btn)});
+ d.querySelector(".dp-board").append(menu);
+ }
+ });''',1)
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2210.js')
+css.write_text(css.read_text()+"""
+dialog.arena.duel-premium{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#180b08 url('assets/duel-premium.webp') center/cover no-repeat!important;box-shadow:none!important}
+.duel-premium[open]{display:grid!important;place-items:center}
+.duel-premium::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(20px);transform:scale(1.1);pointer-events:none}
+.dp-board{position:relative;width:min(100vw,75dvh);aspect-ratio:3/4;container-type:inline-size;overflow:hidden}
+.dp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border:0!important;margin:0!important}
+.dp-slot{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-family:Impact,'Arial Narrow',sans-serif;font-weight:900;font-style:italic;color:white;text-shadow:1px 2px #000;font-size:4.7cqw;text-align:center;overflow:hidden}
+.dp-slot button{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 4px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit!important;text-shadow:inherit;overflow:hidden;overflow-wrap:anywhere}
+.dp-face{border-radius:50%;background:#551209}.dp-face.piparraco{background:#245b05}.dp-face img{width:100%;height:100%;object-fit:contain;border:0!important;margin:0!important;border-radius:50%}
+.dp-name,.dp-winner{background:linear-gradient(#ff5144,#870008);border:1px solid #ffcc62;border-radius:8px}.dp-name.piparraco,.dp-winner.piparraco{background:linear-gradient(#6fce16,#1b5202)}
+.dp-winner{font-size:4.7cqw}.dp-select{background:#151312;border-radius:9px}.dp-picker{position:absolute;z-index:5;left:25%;top:33.5%;width:50%;max-height:40%;overflow:auto;background:#201308;border:2px solid #ffc854;border-radius:8px;padding:4px;box-shadow:0 5px 15px #000}.dp-picker button{display:block;width:100%;margin:3px 0;background:#3a250f;color:#ffe9ac;border:1px solid #b78432}
+""")
+copyfile(css,root/'style-2210.css')
+entry=html.read_text().replace('app-2201.js','app-2210.js').replace('style-2201.css','style-2210.css')
+assert 'app-2210.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.20.1','guindis-v2.21.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

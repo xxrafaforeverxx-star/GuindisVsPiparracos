@@ -1678,3 +1678,51 @@ w=sw.read_text().replace('guindis-v2.19.0','guindis-v2.19.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.19.2 compact final screen and expandable standings
+s=p.read_text()
+a=s.rindex('function finalStats(){')
+b=s.index('function mountGrandFinal(){',a)
+part=s[a:b]
+needle='<section class="gf-section"><h3>CLASIFICACIÓN FINAL</h3>'+ "'+rows.map"
+# Keep the existing ranking renderer, but wrap the rows in native accessible details.
+old='class="gf-section"><h3>CLASIFICACIÓN FINAL</h3>'
+assert old in part
+part=part.replace(old,'class="gf-section gf-ranking"><details '+ "'+(rows.length<=4?'open':'')+'" + '><summary>CLASIFICACIÓN FINAL <small>'+ "'+rows.length+'" +' jugadores</small></summary>',1)
+old="+'</section><section class=\"gf-section\"><h3>PREMIOS DE LA PARTIDA"
+assert old in part
+part=part.replace(old,"+'</details></section><section class=\"gf-section\"><h3>PREMIOS DE LA PARTIDA",1)
+old='const drinkRow=x=>'
+assert old in part
+part=part.replace(old,'const maxDrink=Math.max(0,...counts),most=rows.filter(x=>maxDrink>0&&counts[x.i]===maxDrink);const drinkRows=[...rows].sort((x,y)=>counts[y.i]-counts[x.i]||x.i-y.i);const drinkRow=x=>',1)
+old='const rs=rows.filter(x=>x.team===t);'
+part=part.replace(old,'const rs=drinkRows.filter(x=>x.team===t);',1)
+part=part.replace('rows.map(drinkRow).join("")','drinkRows.map(drinkRow).join("")')
+old='asignaciones registradas</small></div>'
+assert old in part
+part=part.replace(old,'asignaciones registradas</small></div>'+ "'+(most.length?'<div class=\"gf-drink-max\"><small>Mayor número de tragos asignados</small><strong>'+namesOf(most)+' · '+maxDrink+'</strong></div>':'<div class=\"gf-drink-max\"><small>Mayor número de tragos asignados</small><strong>Sin registro</strong></div>')+'",1)
+# Collapse the individual drink breakdown as well for larger groups.
+old="(teamMode?'<div class=\"gf-drink-teams\">'"
+assert old in part
+part=part.replace(old,"(rows.length>4?'<details class=\"gf-drink-details\"><summary>Ver desglose por jugador</summary>':'')+"+old,1)
+old="+'<p class=\"gf-note\">"
+assert old in part
+part=part.replace(old,"+(rows.length>4?'</details>':'')+'<p class=\"gf-note\">",1)
+s=s[:a]+part+s[b:]
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2192.js')
+css.write_text(css.read_text()+"""
+.grand-final{padding:7px}.gf-hero{padding:7px 5px}.gf-trophy{font-size:38px}.gf-hero h1{font-size:clamp(20px,5vw,29px);margin:2px 0}.gf-hero h2{font-size:21px;margin:2px 0}.gf-winner-avatars .gf-avatar,.gf-team .gf-avatar{width:44px;height:44px}.gf-hero .gf-points{font-size:28px}.gf-team{padding:5px}.gf-section{margin:6px 0;padding:6px}.gf-section h3{margin:2px 0 5px;font-size:12px}.gf-rank{padding:3px 5px;margin:2px 0}.gf-rank .gf-avatar{width:29px;height:29px}.gf-name small{font-size:10px}.gf-rank .gf-points{font-size:17px}.gf-awards{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.gf-award:last-child:nth-child(odd){grid-column:auto}.gf-award{padding:5px 3px;font-size:12px}.gf-icon{font-size:17px}.gf-award small{font-size:10px;line-height:1.2}.gf-award-avatars .gf-avatar{width:21px;height:21px}.gf-numbers>div{padding:4px 2px}.gf-numbers b,.gf-total b{font-size:19px}.gf-numbers small{font-size:10px}.gf-drink-row{padding:2px 4px;font-size:13px}.gf-drink-row .gf-avatar{width:21px;height:21px}.gf-drink-max{padding:5px 7px;margin:4px 0;background:#21190f;border-radius:7px}.gf-drink-max small,.gf-drink-max strong{display:block;font-size:12px}.gf-drink-max small{color:#d4bf96;font-size:10px}.gf-note{font-size:10px;line-height:1.25;margin:4px 0 0}.gf-ranking summary,.gf-drink-details summary{cursor:pointer;list-style:none;padding:7px 4px;font-size:12px;font-weight:bold;color:#eac478;display:flex;align-items:center;justify-content:space-between;gap:4px}.gf-ranking summary::-webkit-details-marker,.gf-drink-details summary::-webkit-details-marker{display:none}.gf-ranking summary::after,.gf-drink-details summary::after{content:"▾";font-size:14px}.gf-ranking details[open] summary::after,.gf-drink-details[open] summary::after{content:"▴"}.gf-ranking summary small{font-weight:normal;color:#d4bf96;margin-left:auto}.grand-final button{margin:3px 0;min-height:40px;padding:8px}
+""")
+copyfile(css,root/'style-2192.css')
+entry=html.read_text().replace('app-2191.js','app-2192.js').replace('style-2191.css','style-2192.css')
+assert 'app-2192.js' in entry and 'style-2192.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.19.1','guindis-v2.19.2')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

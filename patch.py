@@ -3271,3 +3271,37 @@ assert 'guindis-v2.25.15' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.16: seamless artwork-to-controls transition and consistent gold icons.
+css.write_text(css.read_text()+"""
+#app[data-screen="home-menu"] .hm-actions{background:none!important;isolation:isolate}
+#app[data-screen="home-menu"] .hm-actions::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:url('assets/home-responsive.webp') center bottom/100% auto no-repeat;
+ opacity:.7;mask-image:linear-gradient(to bottom,transparent 0%,#000 29%,#000 100%);
+}
+#app[data-screen="home-menu"] .hm-actions .hm-icon{
+ font-family:Arial,sans-serif!important;font-variant-emoji:text!important;
+ filter:grayscale(1) sepia(1) saturate(3) brightness(1.34);
+}
+#app[data-screen="home-menu"] .hm-actions .hm-play .hm-icon{
+ width:31px;height:31px;min-width:31px;font-size:0!important;filter:none!important;
+ background:linear-gradient(145deg,#fff1a1,#ffca3b 48%,#d98a09 100%);
+ clip-path:polygon(10% 3%,96% 50%,10% 97%);border-radius:4px;
+ text-shadow:none!important;
+}
+#app[data-screen="home-menu"] .hm-grid button{font-size:clamp(13px,3.8vw,18px)!important}
+""")
+copyfile(css,root/'style-25160.css')
+entry=html.read_text().replace('style-25150.css','style-25160.css')
+assert 'style-25160.css' in entry and 'app-25150.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'style-25150.css').unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.15','guindis-v2.25.16')
+assert 'guindis-v2.25.16' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -1935,3 +1935,77 @@ w=sw.read_text().replace('guindis-v2.20.1','guindis-v2.21.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.22 premium play surface; retain existing game DOM and event handlers.
+copyfile(Path('game-premium.webp'),root/'assets/game-premium.webp')
+s=p.read_text()
+s+='''
+function mountPremiumPlay(){
+ if(app.dataset.screen!=="play"||!game?.current||app.querySelector(".gp-board"))return;
+ const bar=app.querySelector(".play-tools"),turn=app.querySelector(".turn-banner"),card=app.querySelector('img[src*="card-'+game.current+'."]'),next=app.querySelector('button[data-act="next"]');
+ if(!bar||!turn||!card||!next)return;
+ const board=document.createElement("section");board.className="gp-board";
+ const art=document.createElement("img");art.className="gp-art";art.src="assets/game-premium.webp";art.alt="";
+ const meta=document.createElement("div");meta.className="gp-meta";meta.textContent=cat(game.current)+" · "+(game.deck?.length||0)+" restantes";
+ const stage=document.createElement("div");stage.className="gp-card";
+ const actions=document.createElement("div");actions.className="gp-actions";
+ const more=document.createElement("details");more.className="gp-more";more.innerHTML="<summary>⚠ Infracciones y opciones</summary>";
+ const panel=document.createElement("div");panel.className="gp-more-panel";more.append(panel);
+ const extras=app.querySelector(".extras");
+ const cardNode=card.parentElement.classList.contains("duel-art")?card.parentElement:card;
+ board.append(art,bar,turn,meta,stage,actions,more);
+ stage.append(cardNode);actions.append(next);
+ if(extras){
+ for(const b of [...extras.querySelectorAll("button[data-act]")]){
+ const act=b.dataset.act;
+ if(!b.closest("details")&&(act==="arena"||act.startsWith("score:")||act.startsWith("dice")))actions.append(b);
+ }
+ panel.append(extras);
+ }
+ for(const node of [...app.children]){if(node!==board)panel.append(node)}
+ app.append(board);
+}
+new MutationObserver(mountPremiumPlay).observe(app,{childList:true});
+mountPremiumPlay();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2220.js')
+css.write_text(css.read_text()+"""
+body:has(.gp-board){margin:0!important;overflow:hidden!important;background:#180906!important}
+#app:has(.gp-board){position:relative!important;width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;display:grid!important;place-items:center!important}
+.gp-board{position:relative;width:min(100vw,75dvh);height:100dvh;max-height:100dvh;container-type:inline-size;overflow:hidden;background:#160906;font-family:Impact,'Arial Narrow',sans-serif}
+.gp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important}
+#app .gp-board .play-tools{position:absolute!important;left:1.6%;top:11.6%;width:96.8%;height:8.5%;margin:0!important;padding:0!important;background:#180d06!important;gap:4px;box-sizing:border-box;border-radius:12px}
+#app .gp-board .play-tools>button{height:100%;min-height:0!important;max-width:17%;margin:0!important;font-size:3.3cqw!important;padding:3px!important}
+.gp-board .header-score{height:100%;box-sizing:border-box;border:2px solid #e8ba54;background:#1a1007;margin:0!important;padding:3px!important;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.gp-board .header-score-title{font-size:3.1cqw;font-style:italic;white-space:nowrap}
+.gp-board .header-score-list{max-height:70%;overflow:auto}
+.gp-board .header-score-player{font-size:3.1cqw;padding:2px 4px;align-items:center}
+.gp-board .header-score-player b{font-size:3.5cqw}
+#app .gp-board .turn-banner{position:absolute;left:17%;top:24%;width:66%;height:7%;margin:0!important;padding:0!important}
+#app .gp-board .turn-banner p{display:none}
+#app .gp-board .turn-banner h1{height:100%;max-width:none!important;margin:0!important;padding:2px!important;font-size:6cqw!important;border-radius:12px;box-sizing:border-box;background:#201207!important}
+.gp-meta{position:absolute;left:24%;top:32.3%;width:52%;height:4%;display:flex;align-items:center;justify-content:center;background:#201207;border:2px solid #e2a840;border-radius:20px;box-sizing:border-box;color:#fff4d7;font-size:3.7cqw;font-style:italic}
+.gp-card{position:absolute;left:25.5%;top:38%;width:49%;height:43%;display:grid;place-items:center}
+#app .gp-card img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;margin:0!important;border-radius:8px;box-shadow:0 0 18px #ffba43aa}
+.gp-card .duel-art{width:100%;height:100%}
+.gp-actions{position:absolute;left:5%;top:83%;width:90%;height:10%;display:flex;flex-wrap:wrap;gap:3px;align-content:stretch;box-sizing:border-box;background:#210b06;border:2px solid #f4c25e;border-radius:15px;padding:3px}
+#app .gp-actions button{flex:1 1 28%;min-width:0;min-height:0!important;height:auto!important;margin:0!important;padding:3px!important;font-size:3.6cqw!important;line-height:1.05;white-space:normal;background:linear-gradient(#ff4423,#870800) padding-box,var(--gold-edge) border-box}
+#app .gp-actions button[data-act=arena]{background:linear-gradient(#a748ce,#451065) padding-box,var(--gold-edge) border-box}
+.gp-more{position:absolute;left:7%;bottom:1%;width:86%;height:5%;margin:0!important}
+.gp-more>summary{display:flex;align-items:center;justify-content:center;height:100%;background:#160e08;border:1px solid #e9b64d;border-radius:20px;color:#ffe098;font-size:3.6cqw;cursor:pointer}
+.gp-more-panel{position:absolute;bottom:110%;left:0;width:100%;max-height:65dvh;overflow:auto;background:#201207;border:2px solid #e6b849;border-radius:12px;box-sizing:border-box;padding:8px;z-index:40}
+#app:has(.gp-board)>.undo-action{position:absolute;bottom:6%;right:5%;z-index:41;font-size:11px!important;min-height:28px!important}
+""")
+copyfile(css,root/'style-2220.css')
+entry=html.read_text().replace('app-2210.js','app-2220.js').replace('style-2210.css','style-2220.css')
+assert 'app-2220.js' in entry and 'style-2220.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.21.0','guindis-v2.22.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

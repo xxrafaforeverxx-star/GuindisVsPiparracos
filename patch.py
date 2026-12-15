@@ -2774,3 +2774,41 @@ w=sw.read_text().replace('guindis-v2.25.4','guindis-v2.25.5')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.6: polish setup spacing and selection states.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+part=part.replace('list.className="sp4-list";','list.className="sp4-list";list.dataset.count=String(players.length);')
+part=part.replace('place(goal,"sp4-goal",24,63.4,55,3.4);','place(goal,"sp4-goal",22,63.5,58,3.1);')
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2560.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board .sp4-list[data-count="2"]{justify-content:center!important;gap:8px!important}
+#app .sp4-board .sp4-list[data-count="2"] .sp4-player{flex:0 0 calc((100% - 8px)/2)!important;max-height:58px!important}
+#app .sp4-board .sp4-list[data-count="3"] .sp4-player{flex:0 0 calc((100% - 6px)/3)!important}
+#app .sp4-board .sp4-player input,#app .sp4-board .sp4-player button{height:88%!important;border-radius:10px!important}
+#app .sp4-board .sp4-player button img{width:7cqw!important;height:7cqw!important}
+#app .sp4-board .sp4-mode.sp4-on{box-shadow:none!important}
+#app .sp4-board .sp4-mode::after{right:1%;top:-1%;width:7cqw;height:7cqw;border:2px solid #f9e3a9}
+#app .sp4-board .sp4-category::after{right:-.2cqw;top:-.8cqw;width:6.5cqw;height:6.5cqw;background:#148b14;border:2px solid #fff3c9}
+#app .sp4-board .sp4-category.sp4-off{background:#0007!important;box-shadow:none!important}
+#app .sp4-board .sp4-category.sp4-off::after{content:"";background:#211b16;border:2px solid #a48a61;box-shadow:0 1px 3px #000}
+#app .sp4-board .sp4-goal{background:linear-gradient(180deg,#442d0e,#110b05 55%,#33200a)!important;border-radius:25px!important;font-weight:900!important;color:#fff4d2!important}
+""")
+copyfile(css,root/'style-2560.css')
+entry=html.read_text().replace('app-2550.js','app-2560.js').replace('style-2550.css','style-2560.css')
+assert 'app-2560.js' in entry and 'style-2560.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2550.js','style-2550.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.5','guindis-v2.25.6')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

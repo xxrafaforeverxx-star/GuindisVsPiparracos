@@ -2960,3 +2960,32 @@ w=sw.read_text().replace('guindis-v2.25.8','guindis-v2.25.9')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.10: clean continuous gold player panel, no residual painted rows.
+css.write_text(css.read_text()+"""
+#app .sp4-board .sp4-list{top:25.5%!important;height:16.9%!important;left:4.5%!important;width:91%!important;padding:6px 6px 3px!important;gap:3px!important;border-radius:8px!important;background:linear-gradient(100deg,#241006 0%,#100c07 52%,#152006 100%)!important;border:1px solid #a87b32!important;box-shadow:inset 0 2px 6px #000b!important;scrollbar-color:#e4bb5d #251b10!important;scroll-padding-top:6px;z-index:2}
+#app .sp4-board .sp4-title{z-index:4}
+#app .sp4-board .sp4-list .sp4-player{flex:0 0 calc((100% - 9px)/4)!important;box-sizing:border-box!important;grid-template-columns:9% 34% 26% 29%;gap:.66%;padding:1px 2px 2px!important;border:0!important;border-bottom:1px solid #a7793655!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#app .sp4-board .sp4-list[data-count="2"] .sp4-player{flex-basis:calc((100% - 8px)/2)!important;max-height:58px!important}
+#app .sp4-board .sp4-list[data-count="3"] .sp4-player{flex-basis:calc((100% - 6px)/3)!important}
+#app .sp4-board .sp4-player:last-child{border-bottom:0!important}
+#app .sp4-board .sp4-num{width:min(100%,7cqw)!important;aspect-ratio:1!important;height:auto!important;border:2px solid #ffd36d!important;background:radial-gradient(circle at 30% 20%,#b07b28,#39200a 55%,#140a03)!important;box-shadow:inset 0 1px 3px #fff0a8,0 0 4px #ffae3566!important;font-weight:900;font-size:3.7cqw}
+#app .sp4-board .sp4-player input{border:1.5px solid #f3cb73!important;border-radius:12px!important;background:linear-gradient(#1b1715,#110d0b)!important;font-style:italic!important;font-weight:800!important;height:90%!important}
+#app .sp4-board .sp4-player button{height:90%!important;border-radius:12px!important}
+#app .sp4-board .sp4-player button[aria-pressed=false]{background:linear-gradient(#51473c,#211b16 50%,#30271e)!important}
+#app .sp4-board .sp4-player button[aria-pressed=false] img{filter:saturate(.4) brightness(.9)!important}
+#app .sp4-board .sp4-list-tools{z-index:3;background:linear-gradient(90deg,#2c1408,#191006 50%,#1a2708)!important}
+#app .sp4-board .sp4-list-tools button{border:1.5px solid #ffdc8a!important;border-radius:20px!important;background:linear-gradient(#806023,#35200a 38%,#160c04 65%,#51320d)!important;box-shadow:inset 0 1px 3px #fff1b599,0 0 4px #ffb84b44!important}
+""")
+copyfile(css,root/'style-25100.css')
+entry=html.read_text().replace('style-2590.css','style-25100.css')
+assert 'style-25100.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'style-2590.css').unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.9','guindis-v2.25.10')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

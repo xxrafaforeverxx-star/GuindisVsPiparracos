@@ -1433,3 +1433,108 @@ w=sw.read_text().replace('guindis-v2.16.2','guindis-v2.16.3')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.18: persistent beverage ledger, delayed recipient selection and team totals.
+s=p.read_text()
+needle='game.current=game.deck.pop();'
+assert needle in s
+# Every entry is attached to one draw. Undo uses the existing serialized game.
+s=s.replace('game.wild[game.turn]--;','delete game.drinkLedger?.[drinkKey()];game.wild[game.turn]--;')
+# Hook dice completion, even when resuming an existing game.
+s=s.replace('d.remove()});\n d.showModal();','d.remove();mountDrinkLedger()});\n d.showModal();')
+# Insert summary inside existing final screens without touching points.
+s=s.replace('function finalStats(){','function finalStats(){',1)
+s=s.replace('+btn("VOLVER AL INICIO","home","primary")+','+drinkFinal()+btn("VOLVER AL INICIO","home","primary")+')
+s+='''
+let drinkTimer=null,drinkScheduled=null;
+function drinkKey(){return [game?.stats?.drawn||0,game?.turn,game?.current].join(":")}
+function drinkLedger(){return game.drinkLedger??={}}
+function drinkTotals(){
+ const out=game.players.map(()=>0);
+ for(const entry of Object.values(game.drinkLedger||{}))for(const [i,n] of Object.entries(entry))if(Number.isInteger(+i)&&+i>=0&&+i<out.length&&Number.isFinite(n))out[+i]+=n;
+ return out;
+}
+function drinkRecord(key,counts){
+ if(!game||key!==drinkKey()||Object.hasOwn(drinkLedger(),key))return;
+ drinkLedger()[key]=counts;save();mountDrinkLedger();
+}
+function drinkRule(){
+ const id=game.current,t=game.turn,all=game.players.map((_,i)=>i),one=i=>({[i]:1});
+ if(id===51)return {auto:one(t)};
+ if(id===52)return {amount:2,title:"¿A quién envías los tragos?",pool:all.filter(i=>i!==t)};
+ if(id===53)return {amount:1,title:"¿Con quién brindas?",pool:all.filter(i=>i!==t),base:one(t)};
+ if(id===54)return {auto:Object.fromEntries(all.map(i=>[i,1]))};
+ if(id===55||id===56)return {auto:Object.fromEntries(all.filter(i=>(game.teams?.[i]||"guindi")===(id===55?"guindi":"piparraco")).map(i=>[i,1]))};
+ if(id===57||id===58)return {amount:1,title:"¿Quién recibe el trago?",pool:all.filter(i=>i!==t)};
+ if(id>=59&&id<=64)return {amount:1,title:({59:"¿Quién está a tu izquierda?",60:"¿Quién está a tu derecha?",61:"¿Quién es el más joven?",62:"¿Quién es el más mayor?",63:"¿Quién llegó el último?",64:"¿Quién cumple años antes?"})[id],pool:all.filter(i=>id>=61||i!==t)};
+ if(id===65)return {auto:{}};
+ if(id>=108&&id<=111&&game.diceResult>0)return id<=109?{auto:{[t]:game.diceResult}}:{amount:game.diceResult,title:"¿A quién envías los tragos?",pool:all.filter(i=>i!==t)};
+ return null;
+}
+function drinkDialog(rule,key){
+ if(!game||key!==drinkKey()||Object.hasOwn(drinkLedger(),key)||document.querySelector("dialog[open]"))return;
+ const d=document.createElement("dialog");d.className="dice-dialog drink-assign";const picked={};
+ d.innerHTML="<h2></h2><p class='drink-progress'></p><div class='drink-players'></div><p class='drink-note'>Registro de juego, también válido para bebidas sin alcohol.</p><button class='drink-confirm'>Confirmar asignación</button><button class='drink-back'>Volver a la carta</button>";
+ d.querySelector("h2").textContent=rule.title;
+ const list=d.querySelector(".drink-players"),ok=d.querySelector(".drink-confirm");
+ function paint(){
+ const total=Object.values(picked).reduce((a,b)=>a+b,0);
+ d.querySelector(".drink-progress").textContent=total+" / "+rule.amount+" asignados";
+ ok.disabled=total!==rule.amount;
+ list.replaceChildren();
+ for(const i of rule.pool){
+ const row=document.createElement("div");row.className="drink-player";
+ const label=document.createElement("span");label.textContent=game.players[i];
+ const minus=document.createElement("button"),plus=document.createElement("button"),num=document.createElement("b");
+ minus.textContent="−";plus.textContent="+";num.textContent=picked[i]||0;
+ minus.disabled=!picked[i];plus.disabled=total>=rule.amount;
+ minus.onclick=()=>{picked[i]--;paint()};plus.onclick=()=>{picked[i]=(picked[i]||0)+1;paint()};
+ row.append(label,minus,num,plus);list.append(row);
+ }
+ }
+ ok.onclick=()=>{if(key!==drinkKey())return;const counts={...rule.base};for(const [i,n] of Object.entries(picked))counts[i]=(counts[i]||0)+n;drinkRecord(key,counts);d.close()};
+ d.querySelector(".drink-back").onclick=()=>d.close();
+ d.addEventListener("close",()=>{d.remove();mountDrinkLedger()});
+ document.body.append(d);paint();d.showModal();
+}
+function drinkFinal(){
+ if(!game?.players?.length)return "";
+ const counts=drinkTotals(),row=(i)=>"<div class='drink-stat-row'><span>"+esc(game.players[i])+"</span><b>"+counts[i]+"</b></div>";
+ const group=(team,label)=>{const ix=game.players.map((_,i)=>i).filter(i=>(game.teams?.[i]||"guindi")===team);return "<div class='drink-team "+team+"'><h4>"+label+" · "+ix.reduce((n,i)=>n+counts[i],0)+"</h4>"+ix.map(row).join("")+"</div>"};
+ return "<section class='drink-final'><h3>REGISTRO DE TRAGOS</h3><p>Total: "+counts.reduce((a,b)=>a+b,0)+"</p>"+(game.mode==="battle"?group("guindi","GUINDIS")+group("piparraco","PIPARRACOS"):game.players.map((_,i)=>row(i)).join(""))+"<small>Asignaciones de juego; no verifican consumo real ni suman puntos.</small></section>";
+}
+function mountDrinkLedger(){
+ if(!game?.players?.length||app.dataset.screen!=="play"||!game.current){clearTimeout(drinkTimer);drinkScheduled=null;return}
+ const key=drinkKey(),rule=drinkRule(),existing=Object.hasOwn(drinkLedger(),key);
+ if(rule&&!existing&&rule.auto){drinkRecord(key,rule.auto);return}
+ let box=app.querySelector(".drink-live");
+ if(!box){box=document.createElement("details");box.className="drink-live tool-panel";box.innerHTML="<summary>Registro de tragos</summary><div class='drink-live-content'></div><button class='drink-reopen' type='button'>Asignar tragos</button>";(app.querySelector(".extras")||app).append(box)}
+ const content=box.querySelector(".drink-live-content"),summary=drinkFinal();
+ if(content.dataset.summary!==summary){content.dataset.summary=summary;content.innerHTML=summary}
+ const reopen=box.querySelector(".drink-reopen");reopen.hidden=!(rule&&!existing&&!rule.auto);
+ reopen.onclick=()=>drinkDialog(rule,key);
+ if(!rule||existing||rule.auto)return;
+ if(drinkScheduled===key)return;
+ clearTimeout(drinkTimer);drinkScheduled=key;
+ drinkTimer=setTimeout(()=>{if(app.dataset.screen==="play"&&game&&drinkKey()===key&&!Object.hasOwn(drinkLedger(),key))drinkDialog(rule,key)},2000);
+}
+new MutationObserver(mountDrinkLedger).observe(app,{childList:true});
+mountDrinkLedger();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2180.js')
+css.write_text(css.read_text()+"""
+.drink-assign .drink-player{display:grid;grid-template-columns:1fr 42px 32px 42px;align-items:center;gap:6px;margin:6px 0;padding:5px;border-bottom:1px solid #a87c40}.drink-assign .drink-player span{text-align:left;overflow-wrap:anywhere}.drink-assign .drink-player button{padding:8px;margin:0}.drink-assign .drink-players{max-height:42vh;overflow:auto}.drink-assign button:disabled{opacity:.45}.drink-note,.drink-final small{font-size:12px;color:#d4bf96}.drink-final{margin:12px 0;padding:10px;border:1px solid #b78b40;border-radius:12px;background:#1a110c;color:#ffe7ac}.drink-stat-row{display:flex;justify-content:space-between;padding:5px 8px;gap:10px}.drink-team{margin:8px 0;padding:8px;border-radius:10px}.drink-team.guindi{background:#48191f}.drink-team.piparraco{background:#233b19}.drink-live{margin:8px 0}.drink-live button[hidden]{display:none}
+""")
+copyfile(css,root/'style-2180.css')
+entry=html.read_text().replace('app-2163.js','app-2180.js').replace('style-2162.css','style-2180.css').replace('style-2161.css','style-2180.css')
+assert 'app-2180.js' in entry and 'style-2180.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.16.3','guindis-v2.18.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

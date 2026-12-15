@@ -1773,3 +1773,85 @@ w=sw.read_text().replace('guindis-v2.19.2','guindis-v2.19.3')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.20 illustrated results template with live data
+assert Path('final-premium.webp').is_file()
+copyfile(Path('final-premium.webp'),root/'assets/final-premium.webp')
+s=p.read_text()
+# Keep the existing final screen as a fallback and preserve its rematch settings.
+s=s.replace('function finalStats(){','function compactFinalStats(){',1)
+s+='''
+function finalStats(){
+ const rows=game.players.map((name,i)=>({name,i,team:game.teams?.[i]||"guindi",p:game.records?.[i]?.points||0,w:game.records?.[i]?.duelsWon||0,l:game.records?.[i]?.duelsLost||0,r:Math.max(0,(game.records?.[i]?.retos||0)-(game.records?.[i]?.duelsWon||0))})).sort((a,b)=>b.p-a.p||a.i-b.i);
+ const battle=game.mode==="battle",a=game.score?.guindi||0,b=game.score?.piparraco||0;
+ const winners=rows.filter(x=>x.p===rows[0].p),tie=battle?a===b:winners.length>1;
+ const avatar=t=>'<img src="assets/avatar-'+(t==="piparraco"?"piparraco":"guindi")+'.png" alt="">';
+ const slot=(cls,x,y,w,h,body)=>'<div class="fp-slot '+cls+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%">'+body+'</div>';
+ const names=rs=>rs.map(x=>esc(x.name)).join(", ");
+ const best=k=>{const m=Math.max(0,...rows.map(x=>x[k]));return m?names(rows.filter(x=>x[k]===m)):"Sin registro"};
+ const counts=drinkTotals(),total=counts.reduce((x,y)=>x+y,0),max=Math.max(0,...counts);
+ const sorted=[...rows].sort((x,y)=>counts[y.i]-counts[x.i]||x.i-y.i);
+ let out='<section class="fp-final" aria-label="Resultados de la partida"><img class="fp-art" src="assets/final-premium.webp" alt="">';
+ const winnerTeam=battle?(a>b?"guindi":"piparraco"):winners[0].team;
+ out+=slot("fp-avatar",9.6,19.1,19.8,11.3,tie?(battle?avatar("guindi")+avatar("piparraco"):winners.slice(0,2).map(x=>avatar(x.team)).join("")):avatar(winnerTeam));
+ if(tie)out+=slot("fp-tie",42,16.9,51,5.5,"¡EMPATE!");
+ out+=slot("fp-winner",45,22.9,38,3.8,tie?(battle?"GUINDIS / PIPARRACOS":names(winners)):battle?(a>b?"GUINDIS":"PIPARRACOS"):names(winners));
+ out+=slot("fp-score",49,27.8,31,3,battle?a+" — "+b:rows[0].p+" PTS");
+ for(let j=0;j<2;j++){const x=rows[j];if(x)out+=slot("fp-rank",14,37.1+j*4.8,36,3.6,avatar(x.team)+'<span>'+esc(x.name)+'</span><b>'+x.p+' pts</b>')}
+ out+=slot("fp-tap fp-ranking-open",4,32.8,47,3.3,'<button type="button" aria-label="Ver clasificación completa"></button>');
+ const stats=[[game.stats?.drawn||0,"Cartas"],[game.stats?.completed||0,"Retos"],[game.stats?.wildUsed||0,"Comodines"]];
+ stats.forEach((v,i)=>out+=slot("fp-stat",55+i*14,40.5,12,5,'<b>'+v[0]+'</b><small>'+v[1]+'</small>'));
+ [names(winners),best("r"),best("w"),max?names(sorted.filter(x=>counts[x.i]===max))+" · "+max:"Sin registro"].forEach((v,i)=>out+=slot("fp-award",7+i*22.2,59.1,19,3.3,v));
+ out+=slot("fp-total",19,75,10,3.4,total);
+ const display=battle?[{name:"Guindis",team:"guindi",n:rows.filter(x=>x.team==="guindi").reduce((n,x)=>n+counts[x.i],0)},{name:"Piparracos",team:"piparraco",n:rows.filter(x=>x.team==="piparraco").reduce((n,x)=>n+counts[x.i],0)}]:sorted.slice(0,2).map(x=>({name:x.name,team:x.team,n:counts[x.i]}));
+ const scale=Math.max(1,...display.map(x=>x.n));
+ display.forEach((x,i)=>{const y=70.5+i*5.8;out+=slot("fp-drink-avatar",33.3,y,7.2,4.2,avatar(x.team))+slot("fp-drink-name",41,y+.5,15,3.1,esc(x.name))+slot("fp-drink-bar",58,y+.7,25,2.5,'<i class="'+x.team+'" style="width:'+100*x.n/scale+'%"></i>')+slot("fp-drink-count",85.5,y+.5,8,3.2,x.n)});
+ out+=slot("fp-tap fp-drinks-open",4,65.6,92,3.3,'<button type="button" aria-label="Ver registro completo de tragos asignados"></button>');
+ out+=slot("fp-tap fp-rematch",4,85,46,8,'<button type="button" aria-label="Jugar revancha"></button>')+slot("fp-tap fp-home",52,85,44,8,'<button type="button" data-act="home" aria-label="Volver al inicio"></button>');
+ return out+'</section>';
+}
+var fpSeen=null;
+function mountPremiumFinal(){
+ const el=app.querySelector(".fp-final");if(!el){fpSeen=null;return}
+ if(fpSeen!==game){fpSeen=game;gameTone("win")}
+ const show=(drinks)=>{
+ const d=document.createElement("dialog");d.className="fp-detail dice-dialog";
+ const counts=drinkTotals(),rows=game.players.map((name,i)=>({name,i,p:game.records?.[i]?.points||0,n:counts[i],t:game.teams?.[i]||"guindi"})).sort((a,b)=>drinks?b.n-a.n:b.p-a.p);
+ d.innerHTML='<h2>'+(drinks?"REGISTRO DE TRAGOS":"CLASIFICACIÓN FINAL")+'</h2>'+rows.map(x=>'<div class="fp-detail-row"><img src="assets/avatar-'+(x.t==="piparraco"?"piparraco":"guindi")+'.png" alt=""><span>'+esc(x.name)+'</span><b>'+(drinks?x.n:x.p+" pts")+'</b></div>').join("")+(drinks?'<p>Asignaciones de juego; no acreditan consumo real ni suman puntos.</p>':'')+'<button type="button">Cerrar</button>';
+ document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.showModal();
+ };
+ el.querySelector(".fp-ranking-open button").onclick=()=>show(false);
+ el.querySelector(".fp-drinks-open button").onclick=()=>show(true);
+ el.querySelector(".fp-rematch button").onclick=()=>gvDialog("¿Jugar otra partida con los mismos jugadores y configuración?",()=>{names=[...game.players];teams=[...(game.teams||[])];mode=game.mode;target=game.target??target;excluded=[...(game.rematchExcluded??excluded)];fpSeen=null;start()},()=>{},{accept:"¡REVANCHA!"});
+}
+new MutationObserver(mountPremiumFinal).observe(app,{childList:true});
+mountPremiumFinal();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2200.js')
+css.write_text(css.read_text()+"""
+body:has(.fp-final){margin:0!important;overflow:hidden!important;display:grid!important;place-items:center!important;min-height:100dvh;background:#100805!important}
+#app:has(.fp-final){box-sizing:border-box!important;width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;overflow:hidden!important}
+#app:has(.fp-final)>.undo-action{display:none!important}
+.fp-final{position:relative;width:min(100vw,calc(100dvh * 941 / 1672));aspect-ratio:941/1672;max-height:100dvh;container-type:inline-size;overflow:hidden;color:#fff4d6;font-family:Impact,'Arial Narrow',sans-serif;font-weight:900;font-style:italic;line-height:1.05;text-shadow:1px 2px #000}
+.fp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.fp-slot{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:3.2cqw;overflow:hidden;text-align:center;overflow-wrap:anywhere}
+.fp-slot img{width:auto;height:100%;object-fit:contain;max-width:100%;border:0;box-shadow:none;margin:0}
+.fp-avatar img{max-width:100%;border-radius:50%}.fp-avatar:has(img+img) img{max-width:50%}
+.fp-winner{color:#160b03;text-shadow:none;font-size:5cqw;text-transform:uppercase}.fp-score{font-size:4cqw}.fp-tie{background:radial-gradient(#49300d,#1c1007);color:#ffd75a;font-size:7cqw;text-shadow:2px 3px #000}
+.fp-rank{gap:1cqw;text-align:left}.fp-rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fp-rank b{white-space:nowrap}.fp-rank:nth-of-type(5){color:#fff4d6}
+.fp-stat{flex-direction:column;gap:.5cqw}.fp-stat b{font-size:5cqw;color:#ffdf72}.fp-stat small{font-size:2.6cqw}.fp-award{color:#ffe09a;font-size:3.2cqw}.fp-total{font-size:5cqw;color:#211005;text-shadow:none}.fp-drink-name{font-size:2.9cqw}.fp-drink-count{font-size:4cqw}.fp-drink-bar{background:#130e09;border-radius:5px;padding:2px;justify-content:flex-start}.fp-drink-bar i{height:100%;border-radius:3px;background:linear-gradient(#ff5140,#b60d09)}.fp-drink-bar i.piparraco{background:linear-gradient(#b2ed32,#408b08)}
+.fp-tap button{width:100%!important;height:100%!important;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;cursor:pointer}.fp-tap button:focus-visible{opacity:.5!important}.fp-detail{max-height:85dvh;overflow:auto}.fp-detail-row{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #7d5520}.fp-detail-row img{width:32px;height:32px;object-fit:contain}.fp-detail-row span{flex:1;text-align:left}
+""")
+copyfile(css,root/'style-2200.css')
+entry=html.read_text().replace('app-2193.js','app-2200.js').replace('style-2193.css','style-2200.css')
+assert 'app-2200.js' in entry and 'style-2200.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.19.3','guindis-v2.20.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

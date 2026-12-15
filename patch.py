@@ -2172,3 +2172,64 @@ w=sw.read_text().replace('guindis-v2.23.0','guindis-v2.23.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.23.2: distribute the duel artwork vertically across the actual mobile viewport.
+# Keep the original width, expand only the gaps between artwork bands.
+duel_bytes=(root/'assets/duel-premium.webp').read_bytes()
+assert duel_bytes[:4]==b'RIFF' and duel_bytes[8:12]==b'WEBP'
+duel_uri='data:image/webp;base64,'+base64.b64encode(duel_bytes).decode('ascii')
+s=p.read_text()
+needle='d.classList.add("duel-premium");'
+assert needle in s
+s=s.replace(needle,needle+'''
+ const fitDuel=()=>{
+ const board=d.querySelector(".dp-board");if(!board)return;
+ const W=board.clientWidth,H=board.clientHeight,base=W*4/3;
+ if(!W||!H)return;
+ const extra=Math.max(0,H-base);
+ const bands=[[0,35,0],[35,62,0.24],[62,77,0.55],[77,89,0.78],[89,100,1]];
+ const map=y=>{let gap=0;for(let j=1;j<bands.length;j++){if(y>=bands[j][0])gap=bands[j][2];}return y*base/100+gap*extra};
+ board.style.setProperty("--dp-scale",base/H);
+ for(const slot of board.querySelectorAll(".dp-slot")){
+ if(!slot.dataset.origTop){slot.dataset.origTop=slot.style.top;slot.dataset.origHeight=slot.style.height}
+ slot.style.top=(map(parseFloat(slot.dataset.origTop))/H*100)+"%";
+ slot.style.height=(parseFloat(slot.dataset.origHeight)*base/H)+"%";
+ }
+ const art=board.querySelector(".dp-art");if(art)art.style.display="none";
+ let layer=board.querySelector(".dp-bands");
+ if(!layer){layer=document.createElement("div");layer.className="dp-bands";board.prepend(layer)}
+ layer.replaceChildren();
+ for(const [a,b,g] of bands){
+ const part=document.createElement("div");part.className="dp-band";
+ part.style.top=(a*base/100+g*extra)+"px";
+ part.style.height=((b-a)*base/100)+"px";
+ part.style.backgroundSize=W+"px "+base+"px";
+ part.style.backgroundPosition="0 -"+(a*base/100)+"px";
+ layer.append(part);
+ }
+ };
+ requestAnimationFrame(fitDuel);
+ if(!d._dpResize){d._dpResize=new ResizeObserver(fitDuel);d._dpResize.observe(d);d.addEventListener("close",()=>d._dpResize.disconnect(),{once:true})}
+''',1)
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2232.js')
+css.write_text(css.read_text()+"""
+dialog.arena.duel-premium{background:radial-gradient(ellipse at 0 45%,#63100a,transparent 65%),radial-gradient(ellipse at 100% 45%,#204c06,transparent 65%),#110905!important}
+.duel-premium::before{display:none!important}
+.duel-premium .dp-board{width:min(100vw,75dvh);height:100dvh;aspect-ratio:auto;background:linear-gradient(90deg,#310806,#140905 50%,#102b03);isolation:isolate}
+.dp-bands{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.dp-band{position:absolute;left:0;width:100%;background-image:url('"""+duel_uri+"""');background-repeat:no-repeat}
+.duel-premium .dp-picker{top:29%;max-height:42%;z-index:10}
+""")
+copyfile(css,root/'style-2232.css')
+entry=html.read_text().replace('app-2230.js','app-2232.js').replace('style-2231.css','style-2232.css')
+assert 'app-2232.js' in entry and 'style-2232.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.23.1','guindis-v2.23.2')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

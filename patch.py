@@ -2095,3 +2095,58 @@ w=sw.read_text().replace('guindis-v2.22.2','guindis-v2.22.3')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.23 tavern play surface: artwork with blank central stage and dynamic action area.
+assert Path('game-premium-v223.webp').is_file()
+copyfile(Path('game-premium-v223.webp'),root/'assets/game-premium-v223.webp')
+s=p.read_text()
+s=s.replace('art.src="assets/game-premium.webp"','art.src="assets/game-premium-v223.webp"')
+needle='stage.append(cardNode);actions.append(next);'
+assert needle in s
+s=s.replace(needle,'''stage.append(cardNode);actions.append(next);
+ const rules=bar.querySelector('button[data-act="rules"]');
+ if(rules){const count=document.createElement("span");count.className="gp-rule-count";count.textContent=game.rules.length;rules.append(count)}
+ const heading=turn.querySelector("h1");if(heading)heading.classList.add(game.teams?.[game.turn]==="piparraco"?"gp-green":"gp-red");''',1)
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2230.js')
+css.write_text(css.read_text()+"""
+body:has(.gp-board){background:#100905 url('assets/game-premium-v223.webp') center/cover no-repeat!important}
+#app:has(.gp-board){background:transparent!important}
+.gp-board{width:min(100vw,65dvh);height:100dvh;background:#160906;isolation:isolate}
+.gp-art{width:100%;height:100%;object-fit:fill!important}
+#app .gp-board .play-tools{left:0;top:12.8%;width:100%;height:8%;background:transparent!important}
+#app .gp-board .play-tools>button:first-child{left:1%;width:15%!important;opacity:0!important}
+#app .gp-board .play-tools>button:last-child{right:1%;top:0;width:15%!important;height:100%!important;opacity:1!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;text-shadow:none!important;overflow:visible!important}
+.gp-rule-count{position:absolute;right:5%;top:5%;min-width:1.5em;padding:2px;border-radius:20px;background:#a20e08;color:#fff4d1;border:1px solid #ffdc72;font:900 2.8cqw Arial,sans-serif}
+#app .gp-board .header-score{left:18.8%;top:0;width:62.4%;height:100%;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#app .gp-board .header-score-title{left:15%;width:70%;top:-12%;height:33%;background:#170d06;font-size:3.1cqw;border-radius:12px;white-space:nowrap;letter-spacing:0}
+#app .gp-board .header-score-list{left:1%;width:98%;top:33%;height:51%;max-height:none;gap:3%;grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto;align-items:stretch}
+#app .gp-board .header-score-player{min-height:0;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:3px;padding:2px 6px;border:0;border-radius:8px;font-size:3.6cqw;color:#fff9de;font-family:Impact,'Arial Narrow',sans-serif;font-style:italic;text-shadow:1px 2px #000;background:linear-gradient(#ef3223,#720500)}
+#app .gp-board .header-score-player.green{background:linear-gradient(#65b90b,#174800)}
+#app .gp-board .header-score-player b{font-size:4.7cqw;line-height:1}
+#app .gp-board .turn-banner{left:20.9%;top:22.3%;width:57.5%;height:7.6%;padding:0!important}
+#app .gp-board .turn-banner h1{width:100%;height:100%;position:relative;background:transparent!important;box-shadow:none!important;border:0!important;padding:0 0 0 26%!important;font-size:6.5cqw!important;line-height:1;text-shadow:2px 3px #000;color:#ffe9ac}
+#app .gp-board .turn-banner h1.gp-green::before{content:"";position:absolute;left:25%;right:0;top:25%;bottom:10%;background:linear-gradient(#65af15,#164200);border-radius:0 15px 15px 0;z-index:-1}
+#app .gp-board .turn-banner h1 .turn-avatar{left:12.1%;top:52%;width:12.5cqw!important;height:12.5cqw!important;object-fit:contain;transform:translate(-50%,-50%);border-radius:50%!important}
+.gp-meta{left:24.8%;top:31.2%;width:50.4%;height:2.9%;background:transparent!important;border:0!important;box-shadow:none!important;font-size:3.5cqw;color:#fff1ce;white-space:nowrap}
+.gp-card{left:6%;top:35%;width:88%;height:43.2%;container-type:size;background:transparent!important;overflow:hidden;display:flex!important;align-items:center;justify-content:center}
+#app .gp-card>img,#app .gp-card>.duel-art{width:min(96cqw,calc(98cqh * 63 / 88))!important;height:auto!important;max-height:98cqh!important;aspect-ratio:63/88;flex:none;object-fit:contain!important;border-radius:8px!important;filter:drop-shadow(0 0 5px #ffbc3988)}
+.gp-actions{left:3.6%;top:79.8%;width:92.8%;height:10.4%;background:transparent!important;border:0!important;padding:4px;gap:5px;align-content:stretch;z-index:3}
+#app .gp-actions button{font-family:Impact,'Arial Narrow',sans-serif;font-style:italic;font-weight:900;color:#fff6d8;font-size:clamp(10px,4cqw,22px)!important;text-transform:uppercase;line-height:1.05;border:3px solid transparent!important;border-radius:16px!important;background:linear-gradient(#ff5440 0%,#bd0c05 38%,#680400 72%,#d02108) padding-box,linear-gradient(130deg,#995000,#fff5b4 15%,#ffb62d 36%,#815000 50%,#fff5b4 75%,#fda31c) border-box!important;box-shadow:inset 0 2px 4px #fff3bc99,0 0 7px #ffb64d88!important;text-shadow:1px 2px #000}
+#app .gp-actions button[data-act=arena]{background:linear-gradient(#d470ff,#8523b9 40%,#4c0876 75%,#9e2bc7) padding-box,linear-gradient(130deg,#995000,#fff5b4 15%,#ffb62d 36%,#815000 50%,#fff5b4 75%,#fda31c) border-box!important}
+.gp-more{left:4.5%;top:92%;bottom:auto;width:91%;height:5.1%;z-index:4}
+.gp-more>summary{opacity:0!important;background:transparent!important}
+.gp-more-panel{bottom:110%}
+""")
+copyfile(css,root/'style-2230.css')
+entry=html.read_text().replace('app-2220.js','app-2230.js').replace('style-2223.css','style-2230.css')
+assert 'app-2230.js' in entry and 'style-2230.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.22.3','guindis-v2.23.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

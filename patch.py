@@ -3066,3 +3066,37 @@ assert 'guindis-v2.25.12' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.13: fit the illustrated home menu to the actual viewport height.
+# The percentage hit areas continue to scale with the same background image.
+css.write_text(css.read_text()+"""
+@media (max-width: 700px) and (orientation: portrait){
+html:has(#app[data-screen=home]),body:has(#app[data-screen=home]){
+ height:100dvh!important;min-height:0!important;overflow:hidden!important;
+}
+body:has(#app[data-screen=home]){
+ display:flex!important;align-items:stretch!important;justify-content:center!important;box-sizing:border-box!important;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;
+ background:linear-gradient(90deg,#470403 0%,#2a0a03 35%,#201803 54%,#123b04 82%,#071e02 100%)!important;
+}
+#app[data-screen=home]{
+ width:100%!important;max-width:none!important;
+ height:100%!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:auto!important;margin:0!important;padding:0!important;
+ background-size:100% 100%!important;background-position:center!important;
+}
+}
+""")
+copyfile(css,root/'style-25130.css')
+entry=html.read_text().replace('style-25110.css','style-25130.css')
+assert 'style-25130.css' in entry and 'app-25120.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'style-25110.css').unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.12','guindis-v2.25.13')
+assert 'guindis-v2.25.13' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

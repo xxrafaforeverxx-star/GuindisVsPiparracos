@@ -1311,3 +1311,53 @@ print("V2.15 validated:",len(cards),"cards;",len(files),"offline resources")
 
 # Restore V2.15 visual design with fresh cache version
 sw.write_text(sw.read_text().replace('guindis-v2.15.0','guindis-v2.15.1-restored'))
+
+# V2.16 interactive dice cards
+with zipfile.ZipFile('Nuevos_Dados.zip') as z:
+    for n in range(108,112):
+        matches=[x for x in z.namelist() if Path(x).name==f'card-{n}.webp']
+        assert len(matches)==1,(n,z.namelist())
+        data=z.read(matches[0])
+        assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+        (root/'assets'/f'card-{n}.webp').write_bytes(data)
+assert len(list((root/'assets').glob('card-*.webp')))==110
+s=p.read_text().replace('length:107','length:111',1).replace('const cat=id=>','const cat=id=>id>=108?"Bebida":',1).replace('106 cartas','110 cartas').replace('106 CARTAS','110 CARTAS')
+s=s.replace('game.current=game.deck.pop();','game.current=game.deck.pop();game.diceResult=null;',1)
+s+='''
+function mountDice(){
+ const active=app.dataset.screen==="play"&&game&&game.current>=108&&game.current<=111;
+ if(!active)return;
+ if(game.diceResult||document.querySelector(".dice-dialog"))return;
+ const d=document.createElement("dialog");d.className="dice-dialog";
+ d.innerHTML='<h2>🎲 ¡AGITA EL MÓVIL!</h2><div class="dice-face">⚄</div><p>Agita el móvil para tirar el dado</p><button class="dice-enable">Activar movimiento</button><button class="dice-roll">Tirar dado</button><button class="dice-close">Pasar carta</button>';
+ document.body.append(d);
+ let done=false,rolling=false,last=0,timer;
+ const face=d.querySelector(".dice-face"),msg=d.querySelector("p");
+ function cleanup(){window.removeEventListener("devicemotion",motion);clearInterval(timer)}
+ function roll(){if(done||rolling)return;rolling=true;cleanup();let n=0;timer=setInterval(()=>{face.textContent="⚀⚁⚂⚃⚄⚅"[Math.floor(Math.random()*6)];if(++n>=12){clearInterval(timer);const a=new Uint32Array(1);crypto.getRandomValues(a);const result=1+Math.floor(a[0]/4294967296*6);done=true;game.diceResult=result;save();face.textContent="⚀⚁⚂⚃⚄⚅"[result-1];msg.textContent=(game.current<=109?"Tus tragos: ":"Tragos para repartir: ")+result+" · Puedes pasar o elegir sin alcohol.";d.querySelector(".dice-close").textContent="Continuar";d.querySelector(".dice-roll").disabled=true;d.querySelector(".dice-enable").disabled=true;if(navigator.vibrate)navigator.vibrate(150)}},85)}
+ function motion(e){const a=e.acceleration;if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0);if(m>13&&Date.now()-last>500){last=Date.now();roll()}}
+ d.querySelector(".dice-enable").onclick=async()=>{try{if(typeof DeviceMotionEvent==="undefined")throw Error();if(typeof DeviceMotionEvent.requestPermission==="function"&&await DeviceMotionEvent.requestPermission()!=="granted")throw Error();window.addEventListener("devicemotion",motion);msg.textContent="¡Agita el móvil!"}catch{msg.textContent="Movimiento no disponible. Usa Tirar dado."}};
+ d.querySelector(".dice-roll").onclick=roll;
+ d.querySelector(".dice-close").onclick=()=>d.close();
+ d.addEventListener("close",()=>{cleanup();if(!done){game.diceResult=-1;save()}d.remove()});
+ d.showModal();
+}
+new MutationObserver(mountDice).observe(app,{childList:true});
+mountDice();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2160.js')
+css.write_text(css.read_text()+"""
+.dice-dialog{width:min(88vw,420px);box-sizing:border-box;text-align:center;background:radial-gradient(ellipse,#572c13,#160b06);color:#fff3ce;border:3px solid #e8b94f;border-radius:20px;padding:20px;box-shadow:0 0 25px #e7ae4555}
+.dice-dialog::backdrop{background:#000c}.dice-face{font-size:120px;line-height:1.2;color:#ffe9af;text-shadow:0 4px 12px #000}.dice-dialog button{display:block;width:100%;margin:8px 0;padding:12px;border:1px solid #e8b94f;border-radius:9px;background:#563016;color:white;font-weight:bold}
+""")
+copyfile(css,root/'style-2160.css')
+entry=html.read_text().replace('app-2150.js','app-2160.js').replace('style-2150.css','style-2160.css').replace('106 cartas','110 cartas')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.15.1-restored','guindis-v2.16.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -3033,3 +3033,36 @@ w=sw.read_text().replace('guindis-v2.25.10','guindis-v2.25.11')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.12: the setup renderer moved the real start button into the board,
+# then removed it because it was in the original app.children snapshot.
+# Only detach nodes that still belong to the old layout.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+old_cleanup='for(const node of original)node.remove();app.append(board);'
+new_cleanup='for(const node of original){if(node.parentElement===app)node.remove()}app.append(board);'
+assert part.count(old_cleanup)==1
+part=part.replace(old_cleanup,new_cleanup,1)
+old_start='try{save();start();}catch(err){console.error("Error al iniciar partida",err);alert("No se pudo iniciar: "+(err.message||err));}'
+new_start='try{save();if(!game?.current||approvedNewGame)start();else brandedNewGame(startButton);}catch(err){console.error("Error al iniciar partida",err);gvAlert("No se pudo iniciar: "+(err.message||err));}'
+assert part.count(old_start)==1
+part=part.replace(old_start,new_start,1)
+part=part.replace('alert("Activa al menos una categoría de cartas pulsando TODAS.");','gvAlert("Activa al menos una categoría de cartas pulsando TODAS.");',1)
+part=part.replace('alert("Asigna al menos un jugador a cada equipo.");','gvAlert("Asigna al menos un jugador a cada equipo.");',1)
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25120.js')
+entry=html.read_text().replace('app-25110.js','app-25120.js')
+assert 'app-25120.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'app-25110.js').unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.11','guindis-v2.25.12')
+assert 'guindis-v2.25.12' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

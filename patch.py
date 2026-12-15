@@ -2812,3 +2812,47 @@ w=sw.read_text().replace('guindis-v2.25.5','guindis-v2.25.6')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.7: precise player list sizing and quieter selection controls.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+part=part.replace('place(list,"sp4-list-slot",4.8,26.2,90.4,16.2);','place(list,"sp4-list-slot",4.8,26.2,90.4,16.2);')
+part=part.replace('hint.textContent=players.length>4?"↕ Desliza la lista":"2–20 jugadores";','hint.textContent=players.length>4?"Más jugadores ↓":"2–20 jugadores";')
+part=part.replace('reset.textContent="Todas";','reset.textContent=excluded.length?"Todas":"✓ Todas";')
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2570.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board .sp4-list{padding:3px 4px!important;gap:4px!important;scroll-snap-type:y proximity;box-sizing:border-box!important}
+#app .sp4-board .sp4-list .sp4-player{flex:0 0 calc((100% - 12px)/4)!important;min-height:0!important;scroll-snap-align:start;grid-template-columns:8% 35% 26% 29%;gap:.66%;align-items:center}
+#app .sp4-board .sp4-list[data-count="2"] .sp4-player{flex:0 0 calc((100% - 8px)/2)!important;max-height:58px!important}
+#app .sp4-board .sp4-list[data-count="3"] .sp4-player{flex:0 0 calc((100% - 8px)/3)!important}
+#app .sp4-board .sp4-player button,#app .sp4-board .sp4-player input{height:94%!important;max-height:100%!important}
+#app .sp4-board .sp4-num{height:86%;width:100%;aspect-ratio:auto;border-radius:50%;box-sizing:border-box}
+#app .sp4-board .sp4-player button img{display:block!important;visibility:visible!important;opacity:1!important;position:static!important;width:6cqw!important;height:6cqw!important;max-width:28%!important;max-height:90%!important;flex:0 0 auto!important}
+#app .sp4-board .sp4-player button[aria-pressed=false] img{filter:grayscale(1) brightness(.85)!important}
+#app .sp4-board .sp4-player button[aria-pressed=false]{color:#bdb5a8!important}
+#app .sp4-board .sp4-mode::after{right:1%;top:-1%;width:7.8cqw;height:7.8cqw}
+#app .sp4-board .sp4-category::after{right:-.45cqw;top:-1.2cqw;width:7.2cqw;height:7.2cqw;background:#148b14;border:2px solid #fff3c9}
+#app .sp4-board .sp4-category.sp4-off{background:#0005!important}
+#app .sp4-board .sp4-category.sp4-off::after{content:"";background:#211b16;border:2px solid #bca171}
+#app .sp4-board .sp4-list-tools{padding:2px!important;gap:1%;background:linear-gradient(90deg,#2c1008,#160e06,#172607);border-radius:8px}
+#app .sp4-board .sp4-list-tools button{border:1px solid #ffd47c!important;background:linear-gradient(#6c4a19,#1c1006 55%,#3b260e)!important;box-shadow:inset 0 1px 2px #fff0a655!important}
+#app .sp4-board .sp4-list-tools button:disabled{opacity:.55!important}
+""")
+copyfile(css,root/'style-2570.css')
+entry=html.read_text().replace('app-2560.js','app-2570.js').replace('style-2560.css','style-2570.css')
+assert 'app-2570.js' in entry and 'style-2570.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2560.js','style-2560.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.6','guindis-v2.25.7')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

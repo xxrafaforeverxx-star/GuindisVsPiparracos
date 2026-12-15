@@ -1726,3 +1726,50 @@ w=sw.read_text().replace('guindis-v2.19.1','guindis-v2.19.2')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.19.3 comic-style compact results using original character assets
+s=p.read_text()
+a=s.rindex('function finalStats(){')
+b=s.index('function mountGrandFinal(){',a)
+part=s[a:b]
+part=part.replace('<small>★ GUINDIS VS PIPARRACOS ★</small>','<div class="gf-brand"><img src="assets/avatar-guindi.png" alt="Guindi"><div><strong>GUINDIS</strong><small>VS</small><strong>PIPARRACOS</strong></div><img src="assets/avatar-piparraco.png" alt="Piparraco"></div>',1)
+part=part.replace('<button type="button" class="gf-rematch">','<div class="gf-actions"><button type="button" class="gf-rematch">',1)
+part=part.replace('+btn("VOLVER AL INICIO","home","primary")+','+btn("VOLVER AL INICIO","home","primary")+\'</div>\'+',1)
+part=part.replace('rows.length<=4','rows.length<=2').replace('rows.length>4','rows.length>2')
+part=part.replace('<span>'+esc(x.name)+'</span><b>'+counts[x.i]+'</b>','<span>'+esc(x.name)+'</span><div class="gf-meter" aria-hidden="true"><i class="'+x.team+'" style="width:'+(maxDrink?100*counts[x.i]/maxDrink:0)+'%"></i></div><b>'+counts[x.i]+'</b>')
+s=s[:a]+part+s[b:]
+# On short displays, close expanded summaries before reducing the type size.
+s+='''
+function fitGrandFinal(){
+ const el=app.querySelector(".grand-final");if(!el)return;
+ el.classList.remove("gf-tight");
+ const limit=window.visualViewport?.height||window.innerHeight;
+ if(el.getBoundingClientRect().height>limit-12){
+ for(const d of el.querySelectorAll("details[open]"))if(!d.dataset.userExpanded)d.open=false;
+ el.classList.add("gf-tight");
+ }
+}
+new MutationObserver(()=>{requestAnimationFrame(fitGrandFinal)}).observe(app,{childList:true});
+window.addEventListener("resize",fitGrandFinal);
+document.addEventListener("toggle",e=>{if(e.target.closest?.(".grand-final")&&e.target.open)e.target.dataset.userExpanded="1"},true);
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2193.js')
+css.write_text(css.read_text()+"""
+.grand-final{--gf-gold:linear-gradient(115deg,#86500b,#fff1a0 22%,#c88b19 45%,#fff0a0 65%,#8c540d);background:radial-gradient(ellipse at 0 0,#66100688,transparent 45%),radial-gradient(ellipse at 100% 0,#426b0988,transparent 45%),#100b07;border:2px solid #e8ba54;padding:6px;box-shadow:inset 0 0 12px #f4a82b33}
+.gf-brand{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:4px;padding:0 0 3px}.gf-brand img{width:100%;max-width:65px;aspect-ratio:1;object-fit:contain;justify-self:center}.gf-brand div{font-family:Impact,'Arial Narrow',sans-serif;font-style:italic;line-height:.95;color:#fff4d8;text-shadow:2px 2px #000,-1px -1px #000,0 3px #a5200e}.gf-brand strong{display:block;font-size:clamp(18px,5.5vw,32px)}.gf-brand small{display:block;color:#ffcf54;font-size:12px}
+.gf-hero{background:radial-gradient(ellipse at 50% 35%,#9c641d,#1d1107 68%);padding:4px;border:2px solid #e4b54e}.gf-hero h1,.gf-section h3,.gf-ranking summary,.gf-award strong,.gf-actions button{font-family:Impact,'Arial Narrow',sans-serif;font-style:italic;font-weight:900;text-shadow:1px 2px #000;letter-spacing:.025em}.gf-hero h1{color:#ffe28c;text-shadow:1px 2px #6f3806,2px 3px #000}.gf-hero h2{color:#fff3ce;font-family:Impact,'Arial Narrow',sans-serif;font-style:italic}.gf-trophy{font-size:30px}.gf-winner-avatars .gf-avatar{width:36px;height:36px}
+.gf-section{border:2px solid #d5a03b;background:linear-gradient(155deg,#2c1c0b,#110d08 50%,#241808);box-shadow:inset 0 0 0 1px #60400e}.gf-section h3{display:table;margin:-2px auto 5px;padding:3px 10px;background:linear-gradient(#b72815,#640a06);border:1px solid #e5b951;border-radius:4px;color:#ffe299;font-size:12px}.gf-rank{background:linear-gradient(#33291d,#18130e);border:1px solid #745221}.gf-rank.gf-first{background:linear-gradient(100deg,#95600e,#422b0b);border-color:#edc264}.gf-award{background:linear-gradient(145deg,#49300d,#1d140b);border:1px solid #d6a245}.gf-award strong{color:#ffdc81}.gf-numbers>div{background:linear-gradient(#453015,#21160b)}.gf-meter{height:8px;flex:1;max-width:34%;background:#0d0b08;border:1px solid #6f522d;border-radius:3px;overflow:hidden}.gf-meter i{display:block;height:100%;background:#bc3022}.gf-meter i.piparraco{background:#75b82c}.gf-drink-row span{flex:1}.gf-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.gf-actions button{font-size:clamp(11px,3.3vw,16px)!important;line-height:1.1;min-height:44px}.gf-actions button:last-child{background:linear-gradient(#487816,#172e08)!important;color:#ffedaf}.gf-tight .gf-brand img{max-width:45px}.gf-tight .gf-trophy{font-size:24px}.gf-tight .gf-section{margin:3px 0;padding:4px}.gf-tight .gf-hero h1{font-size:19px}.gf-tight .gf-hero h2{font-size:17px}.gf-tight .gf-hero .gf-points{font-size:22px}.gf-tight .gf-winner-avatars .gf-avatar{width:28px;height:28px}.gf-tight .gf-award{padding:3px 2px}.gf-tight .gf-note{font-size:9px}
+""")
+copyfile(css,root/'style-2193.css')
+entry=html.read_text().replace('app-2192.js','app-2193.js').replace('style-2192.css','style-2193.css')
+assert 'app-2193.js' in entry and 'style-2193.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.19.2','guindis-v2.19.3')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

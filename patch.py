@@ -2282,3 +2282,40 @@ w=sw.read_text().replace('guindis-v2.23.2','guindis-v2.23.4')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.23.5: atomic duel scoring with current custom rival selection.
+s=p.read_text()
+a=s.index('function duelArena(){')
+b=s.index('function battleControls(){',a)
+part=s[a:b]
+old='if(b.dataset.winner===undefined||game.scored)return;'
+assert old in part
+part=part.replace(old,'''if(b.dataset.winner===undefined||game.scored||d.dataset.resolved==="1")return;
+ const winnerIndex=Number(b.dataset.winner);
+ if(winnerIndex!==first&&winnerIndex!==selected)return;
+ if(!game.current||game.turn!==first)return;
+ const loser=winnerIndex===first?selected:first;
+ if(!Number.isInteger(loser)||loser===winnerIndex||!game.players[loser])return;
+ d.dataset.resolved="1";game.scored=true;
+ d.querySelectorAll("button").forEach(button=>button.disabled=true);
+ ''',1)
+old='const loser=i===first?Number(d.querySelector("select").value):first;'
+assert old in part
+part=part.replace(old,'',1)
+assert 'game.records[loser].points-=1;' in part
+assert 'd.close();save();render()' in part
+part=part.replace('d.close();save();render()','d.close();d.remove();save();render()',1)
+s=s[:a]+part+s[b:]
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2350.js')
+entry=html.read_text().replace('app-2340.js','app-2350.js')
+assert 'app-2350.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.23.4','guindis-v2.23.5')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -2729,3 +2729,48 @@ w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,co
 assert all(name in files for name in ('app-2540.js','style-2540.css','assets/setup-premium-v254.webp'))
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.5: use the illustrated controls themselves, with only live states and a clean player viewport.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+part=part.replace('place(list,"sp4-list-slot",4.8,25.9,90.4,16.5);','place(list,"sp4-list-slot",4.8,26.2,90.4,16.2);')
+part=part.replace('classic.innerHTML="<span>♟</span>CLÁSICO<small>Individual</small>";battle.innerHTML="<span>♟♟</span>GUINDIS VS PIPARRACOS<small>Por equipos</small>";','classic.textContent="Clásico individual";battle.textContent="Guindis vs Piparracos por equipos";')
+part=part.replace('place(classic,"sp4-mode",6.5,51.2,43,7.8);place(battle,"sp4-mode",51.5,51.2,42,7.8);','place(classic,"sp4-mode",5.5,50.7,44.5,8.5);place(battle,"sp4-mode",51,50.7,43.5,8.5);')
+part=part.replace('place(goal,"sp4-goal",26,63.5,48,3.2);','place(goal,"sp4-goal",24,63.4,55,3.4);')
+part=part.replace('list.scrollTop=added?list.scrollHeight:setupScroll;','list.scrollTop=added?list.scrollHeight:(players.length<=4?0:setupScroll);')
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2550.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board .sp4-reset.sp4-slot{height:3.1%!important;max-height:3.1%!important;width:19%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:5;background:linear-gradient(#327c09,#102900)!important;border:2px solid #eac15e!important;font-size:3.4cqw!important;color:#fff!important}
+#app .sp4-board .sp4-list{padding:2px 4px!important;gap:3px!important;justify-content:flex-start!important;align-items:stretch!important;scroll-padding:2px;box-shadow:inset 0 0 8px #000}
+#app .sp4-board .sp4-player{flex:0 0 calc((100% - 9px)/4)!important;min-height:28px!important;max-height:none!important;margin:0!important}
+#app .sp4-board .sp4-player button{font-size:clamp(9px,2.7cqw,14px)!important;background:linear-gradient(#49423b,#1b1715 45%,#29221c)!important;border:1px solid #99836a!important}
+#app .sp4-board .sp4-player button[aria-pressed=true]{background:linear-gradient(#ff7160,#db1a0c 40%,#710300 70%,#e1280b)!important;border-color:#ffe293!important;box-shadow:inset 0 1px 3px #fff3ac,0 0 4px #ff5f25!important}
+#app .sp4-board .sp4-player button:last-child[aria-pressed=true]{background:linear-gradient(#b8f443,#5ba80a 40%,#164000 70%,#4a8f05)!important;box-shadow:inset 0 1px 3px #fff3ac,0 0 4px #7fff2c!important}
+#app .sp4-board .sp4-mode{background:transparent!important;color:transparent!important;text-shadow:none!important;font-size:0!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+#app .sp4-board .sp4-mode:not(.sp4-on){background:#0005!important}
+#app .sp4-board .sp4-mode.sp4-on{box-shadow:inset 0 0 9px #ffe491,0 0 6px #ffc44b!important}
+#app .sp4-board .sp4-mode::after{right:1%;top:-1%;width:6.5cqw;height:6.5cqw;box-sizing:border-box;background:#17100d;border:2px solid #ffe6af;box-shadow:0 1px 4px #000}
+#app .sp4-board .sp4-mode.sp4-on::after{background:#159d13;font-size:4.7cqw}
+#app .sp4-board .sp4-goal{appearance:none!important;-webkit-appearance:none!important;background:#201306!important;border:0!important;box-shadow:none!important;text-align:center!important}
+#app .sp4-board .sp4-category::after{width:5.7cqw;height:5.7cqw;right:-.2cqw;top:-.8cqw;box-sizing:border-box;font-size:4cqw;border:2px solid white;box-shadow:0 1px 3px #000}
+#app .sp4-board .sp4-category.sp4-off{background:#0006!important}
+#app .sp4-board .sp4-category:not(.sp4-off){box-shadow:inset 0 0 7px #ffdf7466!important}
+""")
+copyfile(css,root/'style-2550.css')
+entry=html.read_text().replace('app-2540.js','app-2550.js').replace('style-2540.css','style-2550.css')
+assert 'app-2550.js' in entry and 'style-2550.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2540.js','style-2540.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.4','guindis-v2.25.5')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

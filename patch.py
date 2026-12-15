@@ -2233,3 +2233,52 @@ w=sw.read_text().replace('guindis-v2.23.1','guindis-v2.23.2')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.23.4: continuous portrait duel template; discard segmented artwork.
+copyfile(Path('duel-premium-v234.webp'),root/'assets/duel-premium-v234.webp')
+duel_bytes=(root/'assets/duel-premium-v234.webp').read_bytes()
+assert duel_bytes[:4]==b'RIFF' and duel_bytes[8:12]==b'WEBP'
+duel_uri='data:image/webp;base64,'+base64.b64encode(duel_bytes).decode('ascii')
+s=p.read_text()
+a=s.index(' const fitDuel=()=>')
+b=s.index(' d.innerHTML=',a)
+s=s[:a]+s[b:]
+a=s.index('let selected=rivals[0];const paint=()=>')
+b=s.index(';paint();',a)
+part=s[a:b]
+part=part.replace('assets/duel-premium.webp','assets/duel-premium-v234.webp')
+part=part.replace('x,36.5,27.2,20.4','x,38.2,25.8,14.2').replace('x,56.2,27.2,4.4','x-2,53.35,29.8,3.3')
+part=part.replace('27,29.3,46,4.2','25.8,27.5,48.4,3.5').replace('18,29,8,5','16,26.8,8,5').replace('74,29,8,5','76,26.8,8,5')
+part=part.replace('fighter(first,11.4)+fighter(second,61.1)','fighter(first,10.6)+fighter(second,63.1)')
+part=part.replace('7.8,79.8,40,7.2','6,81.7,40.5,5.5').replace('52.3,79.8,40,7.2','53,81.7,40.5,5.5').replace('30,90.5,40,6.1','27,90.5,46,5.7')
+s=s[:a]+part+s[b:]
+assert 'const fitDuel=' not in s
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2340.js')
+css.write_text(css.read_text()+"""
+dialog.arena.duel-premium{background:#120905!important}
+.duel-premium .dp-board{width:min(100vw,65dvh);height:100dvh;aspect-ratio:auto;background-image:url('"""+duel_uri+"""')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.duel-premium .dp-art,.duel-premium .dp-bands{display:none!important}
+.duel-premium .dp-face{border-radius:50%;background:radial-gradient(#9b2016,#430300);overflow:hidden}
+.duel-premium .dp-face.piparraco{background:radial-gradient(#6aae15,#183b02)}
+.duel-premium .dp-face img{object-fit:contain!important;width:100%!important;height:100%!important}
+.duel-premium .dp-name{font-size:4.7cqw;border:0;border-radius:8px;background:linear-gradient(#ec3829,#840400)}
+.duel-premium .dp-name.piparraco{background:linear-gradient(#79bf18,#245300)}
+.duel-premium .dp-winner{border:0;border-radius:15px;background:linear-gradient(#ff5144,#870008)}
+.duel-premium .dp-winner.piparraco{background:linear-gradient(#80d91e,#245900)}
+.duel-premium .dp-winner button{font-size:4.8cqw!important}
+.duel-premium .dp-select{background:transparent!important}
+.duel-premium .dp-picker{top:32%;max-height:40%}
+""")
+copyfile(css,root/'style-2340.css')
+entry=html.read_text().replace('app-2232.js','app-2340.js').replace('style-2232.css','style-2340.css')
+assert 'app-2340.js' in entry and 'style-2340.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.23.2','guindis-v2.23.4')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

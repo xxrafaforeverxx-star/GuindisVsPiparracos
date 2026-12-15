@@ -1324,23 +1324,30 @@ assert len(list((root/'assets').glob('card-*.webp')))==110
 s=p.read_text().replace('length:107','length:111',1).replace('const cat=id=>','const cat=id=>id>=108?"Bebida":',1).replace('106 cartas','110 cartas').replace('106 CARTAS','110 CARTAS')
 s=s.replace('game.current=game.deck.pop();','game.current=game.deck.pop();game.diceResult=null;',1)
 s+='''
+let diceDelay=null,diceKey=null;
 function mountDice(){
+ const key=app.dataset.screen==="play"&&game&&game.current>=108&&game.current<=111&&!game.diceResult?game.current+":"+game.turn+":"+game.stats?.drawn:null;
+ if(key===diceKey)return;
+ clearTimeout(diceDelay);diceKey=key;
+ if(key!==null)diceDelay=setTimeout(()=>{if(app.dataset.screen==="play"&&game&&key===game.current+":"+game.turn+":"+game.stats?.drawn&&!game.diceResult)openDice()},2000);
+}
+function openDice(){
  const active=app.dataset.screen==="play"&&game&&game.current>=108&&game.current<=111;
  if(!active)return;
  if(game.diceResult||document.querySelector(".dice-dialog"))return;
  const d=document.createElement("dialog");d.className="dice-dialog";
- d.innerHTML='<h2>🎲 ¡AGITA EL MÓVIL!</h2><div class="dice-face">⚄</div><p>Agita el móvil para tirar el dado</p><button class="dice-enable">Activar movimiento</button><button class="dice-roll">Tirar dado</button><button class="dice-close">Pasar carta</button>';
+ d.innerHTML='<h2>🎲 ¡AGITA EL MÓVIL!</h2><div class="dice-face" data-value="5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p>Agita el móvil para tirar el dado</p><button class="dice-enable">Activar movimiento</button><button class="dice-roll">Tirar dado</button><button class="dice-close">Pasar carta</button>';
  document.body.append(d);
  let done=false,rolling=false,last=0,timer;
  const face=d.querySelector(".dice-face"),msg=d.querySelector("p");
  function cleanup(){window.removeEventListener("devicemotion",motion);clearInterval(timer)}
- function roll(){if(done||rolling)return;rolling=true;cleanup();let n=0;timer=setInterval(()=>{face.textContent="⚀⚁⚂⚃⚄⚅"[Math.floor(Math.random()*6)];if(++n>=12){clearInterval(timer);const a=new Uint32Array(1);crypto.getRandomValues(a);const result=1+Math.floor(a[0]/4294967296*6);done=true;game.diceResult=result;save();face.textContent="⚀⚁⚂⚃⚄⚅"[result-1];msg.textContent=(game.current<=109?"Tus tragos: ":"Tragos para repartir: ")+result+" · Puedes pasar o elegir sin alcohol.";d.querySelector(".dice-close").textContent="Continuar";d.querySelector(".dice-roll").disabled=true;d.querySelector(".dice-enable").disabled=true;if(navigator.vibrate)navigator.vibrate(150)}},85)}
+ function roll(){if(done||rolling)return;rolling=true;face.classList.add("rolling");cleanup();let n=0;timer=setInterval(()=>{face.dataset.value=1+Math.floor(Math.random()*6);if(++n>=12){clearInterval(timer);const a=new Uint32Array(1);crypto.getRandomValues(a);const result=1+Math.floor(a[0]/4294967296*6);done=true;game.diceResult=result;save();face.dataset.value=result;face.classList.remove("rolling");msg.textContent=(game.current<=109?"Tus tragos: ":"Tragos para repartir: ")+result+" · Puedes pasar o elegir sin alcohol.";d.querySelector(".dice-close").textContent="Continuar";d.querySelector(".dice-roll").disabled=true;d.querySelector(".dice-enable").disabled=true;if(navigator.vibrate)navigator.vibrate(150)}},85)}
  function motion(e){const a=e.acceleration;if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0);if(m>13&&Date.now()-last>500){last=Date.now();roll()}}
  d.querySelector(".dice-enable").onclick=async()=>{try{if(typeof DeviceMotionEvent==="undefined")throw Error();if(typeof DeviceMotionEvent.requestPermission==="function"&&await DeviceMotionEvent.requestPermission()!=="granted")throw Error();window.addEventListener("devicemotion",motion);msg.textContent="¡Agita el móvil!"}catch{msg.textContent="Movimiento no disponible. Usa Tirar dado."}};
  d.querySelector(".dice-roll").onclick=roll;
  d.querySelector(".dice-close").onclick=()=>d.close();
  d.addEventListener("close",()=>{cleanup();if(!done){game.diceResult=-1;save()}d.remove()});
- d.showModal();
+ d.showModal();if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission!=="function"){window.addEventListener("devicemotion",motion);d.querySelector(".dice-enable").hidden=true}
 }
 new MutationObserver(mountDice).observe(app,{childList:true});
 mountDice();
@@ -1358,6 +1365,27 @@ html.write_text(entry)
 (root/'menu-272.html').write_text(entry)
 files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
 w=sw.read_text().replace('guindis-v2.15.1-restored','guindis-v2.16.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)
+
+# V2.16.1 premium dice
+css.write_text(css.read_text()+"""
+.dice-dialog{background:radial-gradient(ellipse at 50% 35%,#81501c,#261208 60%,#100704);box-shadow:inset 0 0 0 3px #58330c,0 0 35px #e7ae4566}
+.dice-face{width:136px;height:136px;margin:26px auto 30px;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;padding:15px;border:3px solid #fff4c9;border-radius:25px;background:linear-gradient(145deg,#fffef2,#f4dca3 65%,#cda45c);box-shadow:inset 0 0 10px #fff,5px 8px 0 #a67b36,8px 13px 0 #66451c,12px 22px 24px #000b;transform:rotate(-8deg)}
+.dice-face i{width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 65% 70%,#604129,#211109 75%);box-shadow:inset 1px 3px 4px #0009,0 1px 1px #fff9;visibility:hidden}
+.dice-face[data-value="1"] i:nth-child(5),.dice-face[data-value="2"] i:is(:nth-child(1),:nth-child(9)),.dice-face[data-value="3"] i:is(:nth-child(1),:nth-child(5),:nth-child(9)),.dice-face[data-value="4"] i:is(:nth-child(1),:nth-child(3),:nth-child(7),:nth-child(9)),.dice-face[data-value="5"] i:is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(7),:nth-child(9)),.dice-face[data-value="6"] i:is(:nth-child(1),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(7),:nth-child(9)){visibility:visible}
+.dice-face.rolling{animation:diceTumble .25s infinite alternate ease-in-out}@keyframes diceTumble{from{transform:translateY(-12px) rotate(-24deg) scale(.93)}to{transform:translateY(4px) rotate(25deg) scale(1.05)}}
+.dice-dialog .dice-roll{background:linear-gradient(#729d25,#274a09);border:2px solid #f6d078}.dice-dialog .dice-close{background:#28160e}.dice-dialog button[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.dice-face.rolling{animation:none}}
+""")
+copyfile(css,root/'style-2161.css')
+copyfile(p,root/'app-2161.js')
+entry=html.read_text().replace('app-2160.js','app-2161.js').replace('style-2160.css','style-2161.css')
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.16.0','guindis-v2.16.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)

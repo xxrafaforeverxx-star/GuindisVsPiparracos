@@ -2856,3 +2856,62 @@ w=sw.read_text().replace('guindis-v2.25.6','guindis-v2.25.7')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.8 premium finish, scoped to configuration.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+old='item.className="sp4-player";'
+assert old in part
+part=part.replace(old,old+'item.dataset.team=teams[i]==="piparraco"?"piparraco":"guindi";',1)
+old='reset.textContent=excluded.length?"Todas":"✓ Todas";'
+assert old in part
+part=part.replace(old,'const enabledCount=categoryButtons.filter(b=>!excluded.includes(b.dataset.act.slice(9))).length;reset.textContent="TODAS · "+enabledCount+"/8";',1)
+old='place(startButton,"sp4-hit",6,89.3,88,7.8);'
+assert old in part
+part=part.replace(old,'''place(startButton,"sp4-start",6,89.3,88,7.8);
+ const validDeck=ids.some(id=>!excluded.includes(cat(id)));
+ const validTeams=mode!=="battle"||new Set(names.map((_,i)=>teams[i]||"guindi")).size>=2;
+ const ready=validDeck&&validTeams;
+ startButton.classList.toggle("sp4-ready",ready);
+ startButton.classList.toggle("sp4-blocked",!ready);
+ startButton.setAttribute("aria-disabled",String(!ready));
+ startButton.setAttribute("aria-label",ready?"Empezar partida":!validDeck?"Selecciona al menos una categoría":"Elige jugadores de ambos equipos");
+ if(!ready){const reason=document.createElement("div");reason.className="sp4-reason";reason.textContent=!validDeck?"Selecciona al menos una categoría":"Necesitas jugadores de ambos equipos";board.append(reason)}
+ ''',1)
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2580.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board .sp4-list .sp4-player{box-sizing:border-box!important;border:1px solid #91452a;border-radius:10px;padding:2px 3px;background:linear-gradient(100deg,#4b0d0877,#140d0877);box-shadow:inset 0 0 5px #f13b1422}
+#app .sp4-board .sp4-list .sp4-player[data-team=piparraco]{border-color:#648b2c;background:linear-gradient(100deg,#183c0877,#111b0877);box-shadow:inset 0 0 5px #8ce92b22}
+#app .sp4-board .sp4-num{height:auto!important;width:min(100%,6cqw)!important;aspect-ratio:1!important;justify-self:center;border:1px solid #ffd578;background:radial-gradient(circle at 35% 20%,#745224,#1b1005 75%);box-shadow:inset 0 1px 2px #ffe4a455;font-size:3.3cqw}
+#app .sp4-board .sp4-player input{font-family:inherit!important;font-weight:700!important;font-size:max(16px,3.7cqw)!important;letter-spacing:.1px}
+#app .sp4-board .sp4-player button img{width:7cqw!important;height:7cqw!important;max-width:34%!important;max-height:92%!important}
+#app .sp4-board .sp4-player button[aria-pressed=false] img{filter:grayscale(.8) brightness(.95)!important}
+#app .sp4-board .sp4-mode::after{right:1%;top:-1%;width:5.7cqw;height:5.7cqw;font-size:3.6cqw}
+#app .sp4-board .sp4-category::after{right:-.45cqw;top:-1.2cqw;width:5.5cqw;height:5.5cqw;font-size:3.6cqw}
+#app .sp4-board .sp4-category.sp4-off{background:#0003!important}
+#app .sp4-board .sp4-reset.sp4-slot{font-size:2.9cqw!important;white-space:nowrap!important}
+#app .sp4-board .sp4-start{background:transparent!important;color:transparent!important;font-size:0!important;border:0!important;text-shadow:none!important;box-shadow:none!important;padding:0!important;border-radius:40px!important;cursor:pointer}
+#app .sp4-board .sp4-start.sp4-ready{animation:sp4Ready 2.8s ease-in-out infinite}
+@keyframes sp4Ready{0%,100%{box-shadow:0 0 3px #ffd04b33!important}50%{box-shadow:0 0 14px #ffe075bb,inset 0 0 8px #fff3b755!important}}
+#app .sp4-board .sp4-start.sp4-blocked{background:#0009!important;cursor:not-allowed}
+.sp4-reason{position:absolute;left:8%;width:84%;top:96.6%;height:2.2%;display:grid;place-items:center;background:#201207;color:#ffe1a3;font-size:2.8cqw;font-weight:700;border-radius:9px;text-align:center;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#app .sp4-board .sp4-start.sp4-ready{animation:none}}
+""")
+copyfile(css,root/'style-2580.css')
+entry=html.read_text().replace('app-2570.js','app-2580.js').replace('style-2570.css','style-2580.css')
+assert 'app-2580.js' in entry and 'style-2580.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2570.js','style-2570.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.7','guindis-v2.25.8')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -3160,3 +3160,114 @@ assert 'guindis-v2.25.14' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.15: new responsive home with real controls independent of the artwork.
+# Use a dedicated DOM screen identifier so historical image-only home CSS
+# cannot hide, reposition or clip the interactive menu.
+asset=Path('home-responsive.webp')
+assert asset.is_file() and asset.stat().st_size>10000, 'Missing home-responsive.webp'
+copyfile(asset,root/'assets/home-responsive.webp')
+s=p.read_text()
+old="app.dataset.screen=screen;let h='';if(screen==='home'){"
+new="app.dataset.screen=screen==='home'?'home-menu':screen;let h='';if(screen==='home'){"
+assert s.count(old)==1
+s=s.replace(old,new,1)
+a=s.index("if(screen==='home'){")+len("if(screen==='home'){")
+b=s.index("}else if(screen==='setup'){",a)
+s=s[:a]+'''h=`<div class="hm-hero"><img src="assets/home-responsive.webp" alt="Guindis vs Piparracos" draggable="false"></div><nav class="hm-actions" aria-label="Menú principal">${btn('<span class="hm-icon" aria-hidden="true">▶</span><span>JUGAR</span>','setup','hm-play')}${game&&game.current?btn('<span class="hm-icon" aria-hidden="true">↻</span><span>CONTINUAR PARTIDA</span>','resume','hm-resume'):'<button type="button" class="hm-resume" disabled aria-label="No hay partida guardada"><span class="hm-icon" aria-hidden="true">↻</span><span>CONTINUAR PARTIDA</span></button>'}<div class="hm-grid">${btn('<span class="hm-icon hm-people" aria-hidden="true">♟</span><span>JUGADORES</span>','setup')}${btn('<span class="hm-icon hm-cards" aria-hidden="true">▣</span><span>CARTAS</span>','gallery')}${btn('<span class="hm-icon" aria-hidden="true">▤</span><span>REGLAS</span>','help')}${btn('<span class="hm-icon" aria-hidden="true">⚙</span><span>AJUSTES</span>','settings')}</div><p class="hm-footer">Diversión sin excesos · +18</p></nav>`''' +s[b:]
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25150.js')
+css.write_text(css.read_text()+"""
+/* The menu is intentionally outside the legacy illustrated hit-target CSS. */
+html:has(#app[data-screen="home-menu"]){background:#100904!important;overflow:hidden!important;height:100dvh!important}
+body:has(#app[data-screen="home-menu"]){
+ margin:0!important;box-sizing:border-box!important;height:100dvh!important;min-height:0!important;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important;
+ display:flex!important;justify-content:center!important;align-items:stretch!important;overflow:hidden!important;
+ background:radial-gradient(ellipse at 0% 40%,#4a0805 0%,transparent 60%),radial-gradient(ellipse at 100% 40%,#123b04 0%,transparent 60%),#100904!important;
+}
+#app[data-screen="home-menu"]{
+ position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;gap:0!important;
+ width:min(100%,520px,53dvh)!important;max-width:none!important;
+ height:100%!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+ border:none!important;border-radius:0!important;box-shadow:none!important;
+ background:radial-gradient(ellipse at left 35%,#500700 0%,transparent 60%),radial-gradient(ellipse at right 35%,#123900 0%,transparent 60%),linear-gradient(90deg,#250501,#100904 50%,#081d02)!important;
+}
+#app[data-screen="home-menu"]::before,#app[data-screen="home-menu"]::after{display:none!important;content:none!important}
+#app[data-screen="home-menu"] .hm-hero{
+ position:relative;container-type:size;flex:1 1 0;min-height:0;width:100%;overflow:hidden;
+ mask-image:linear-gradient(to bottom,#000 0%,#000 96%,transparent 100%);
+}
+#app[data-screen="home-menu"] .hm-hero img{
+ display:block!important;position:absolute!important;left:50%!important;top:0!important;transform:translateX(-50%)!important;
+ width:min(100%,calc(100cqh * .76756757))!important;height:auto!important;max-width:none!important;max-height:none!important;
+ border:0!important;border-radius:0!important;filter:none!important;box-shadow:none!important;
+ mask-image:linear-gradient(to right,transparent 0%,#000 2%,#000 98%,transparent 100%);
+}
+#app[data-screen="home-menu"] .hm-actions{
+ position:relative;box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch;
+ gap:clamp(7px,1.05dvh,10px);padding:4px clamp(16px,5vw,25px) 8px;
+ background:linear-gradient(to bottom,transparent,#10080420 22%,#10080440),url('assets/home-responsive.webp') center bottom/100% auto no-repeat;
+}
+#app[data-screen="home-menu"] .hm-actions button{
+ appearance:none!important;position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ flex-direction:row!important;gap:8px!important;flex-shrink:0;box-sizing:border-box!important;
+ margin:0!important;padding:0 8px!important;width:100%!important;min-width:0!important;max-width:none!important;
+ min-height:0!important;line-height:1!important;letter-spacing:.1px;
+ font-family:system-ui,-apple-system,sans-serif!important;font-weight:900!important;font-style:italic!important;
+ font-size:clamp(12px,3.7vw,17px)!important;white-space:nowrap!important;color:#fff4d8!important;
+ border:2px solid transparent!important;border-radius:16px!important;
+ background:linear-gradient(180deg,#664519 0%,#2d1907 26%,#0f0905 62%,#211206 100%) padding-box,linear-gradient(145deg,#fff1ad 1%,#f3c35d 18%,#ab6a09 44%,#fff5b0 65%,#e59b26 91%,#ffed9a 100%) border-box!important;
+ text-shadow:0 2px 2px #000!important;box-shadow:inset 0 0 0 1px #fff0a444,0 3px 8px #0009,0 0 7px #f7a72b44!important;
+ cursor:pointer;touch-action:manipulation;opacity:1!important;clip-path:none!important;transition:transform .12s,filter .12s;
+}
+#app[data-screen="home-menu"] .hm-actions button:active:not(:disabled){transform:translateY(2px) scale(.98);filter:brightness(1.2)}
+#app[data-screen="home-menu"] .hm-actions button:focus-visible{outline:2px solid #fff4bc;outline-offset:3px}
+#app[data-screen="home-menu"] .hm-actions .hm-play{
+ height:clamp(58px,8.2dvh,76px)!important;border-radius:999px!important;border-width:3px!important;
+ font-size:clamp(27px,7vw,35px)!important;gap:12px!important;
+ background:linear-gradient(180deg,#ff4a24 0%,#d60000 38%,#840b03 74%,#b22c05 100%) padding-box,linear-gradient(150deg,#fff8c8,#ffda62 25%,#a96505 45%,#fff8c1 69%,#e7a421 90%,#fff0ae) border-box!important;
+ box-shadow:inset 0 0 0 1px #fff3a655,inset 0 3px 8px #fff3b144,0 0 12px #f7ad324d,0 4px 12px #000a!important;
+}
+#app[data-screen="home-menu"] .hm-actions .hm-resume{width:84%!important;align-self:center;height:clamp(38px,5.3dvh,48px)!important;border-radius:999px!important;font-size:clamp(12px,3.5vw,16px)!important}
+#app[data-screen="home-menu"] .hm-actions .hm-resume:disabled{opacity:.52!important;cursor:default}
+#app[data-screen="home-menu"] .hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1dvh,10px)}
+#app[data-screen="home-menu"] .hm-grid button{height:clamp(48px,6.2dvh,58px)!important}
+#app[data-screen="home-menu"] .hm-icon{flex:0 0 auto;display:inline-grid;place-items:center;min-width:24px;
+ font-size:25px;font-style:normal;font-weight:900;line-height:1;color:#ffda6b;
+ text-shadow:0 1px 0 #fff4b7,0 2px 2px #7f3b00,0 0 6px #f8ae2955;
+}
+#app[data-screen="home-menu"] .hm-play .hm-icon{font-size:36px;min-width:36px;color:#ffde49}
+#app[data-screen="home-menu"] .hm-footer{
+ display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.2;
+ margin:3px 0 0;padding:4px 0 0;color:#ffe8b6;font-size:clamp(10px,2.7vw,13px);font-weight:650;font-style:italic;white-space:nowrap;
+}
+#app[data-screen="home-menu"] .hm-footer::before,#app[data-screen="home-menu"] .hm-footer::after{
+ content:"";height:1px;flex:1;max-width:52px;background:linear-gradient(90deg,transparent,#f5c96b,transparent);
+}
+@media (max-width:700px) and (orientation:portrait){
+ #app[data-screen="home-menu"]{width:100%!important}
+}
+@media(max-height:580px){
+ html:has(#app[data-screen="home-menu"]),body:has(#app[data-screen="home-menu"]){overflow:auto!important}
+ #app[data-screen="home-menu"]{min-height:530px!important;width:min(100%,420px)!important}
+}
+@media(prefers-reduced-motion:reduce){#app[data-screen="home-menu"] .hm-actions button{transition:none!important}}
+""")
+copyfile(css,root/'style-25150.css')
+entry=html.read_text().replace('style-25140.css','style-25150.css').replace('app-25120.js','app-25150.js')
+assert 'style-25150.css' in entry and 'app-25150.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('style-25140.css','app-25120.js'):
+    (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.14','guindis-v2.25.15')
+assert 'guindis-v2.25.15' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

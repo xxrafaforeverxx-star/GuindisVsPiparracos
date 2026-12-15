@@ -1737,7 +1737,7 @@ part=part.replace('<small>★ GUINDIS VS PIPARRACOS ★</small>','<div class="gf
 part=part.replace('<button type="button" class="gf-rematch">','<div class="gf-actions"><button type="button" class="gf-rematch">',1)
 part=part.replace('+btn("VOLVER AL INICIO","home","primary")+','+btn("VOLVER AL INICIO","home","primary")+\'</div>\'+',1)
 part=part.replace('rows.length<=4','rows.length<=2').replace('rows.length>4','rows.length>2')
-part=part.replace('<span>'+esc(x.name)+'</span><b>'+counts[x.i]+'</b>','<span>'+esc(x.name)+'</span><div class="gf-meter" aria-hidden="true"><i class="'+x.team+'" style="width:'+(maxDrink?100*counts[x.i]/maxDrink:0)+'%"></i></div><b>'+counts[x.i]+'</b>')
+part=part.replace("<span>'+esc(x.name)+'</span><b>'+counts[x.i]+'</b>","<span>'+esc(x.name)+'</span><div class=\"gf-meter\" aria-hidden=\"true\"><i class=\"'+x.team+'\" style=\"width:'+(maxDrink?100*counts[x.i]/maxDrink:0)+'%\"></i></div><b>'+counts[x.i]+'</b>")
 s=s[:a]+part+s[b:]
 # On short displays, close expanded summaries before reducing the type size.
 s+='''

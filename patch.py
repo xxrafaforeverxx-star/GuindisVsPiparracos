@@ -2989,3 +2989,47 @@ w=sw.read_text().replace('guindis-v2.25.9','guindis-v2.25.10')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.11: preserve native start flow, explicitly synchronize setup inputs,
+# expose validation failures and ensure the actual button receives touches.
+s=p.read_text()
+a=s.index('let setupLastCount=0,setupScroll=0;')
+part=s[a:]
+old='startButton.addEventListener("click",e=>{'
+i=part.index(old)
+j=part.index('},true);',i)+len('},true);')
+part=part[:i]+'''startButton.addEventListener("click",e=>{
+ e.preventDefault();e.stopImmediatePropagation();
+ const fields=[...board.querySelectorAll(".sp4-player input")];
+ fields.forEach((field,i)=>{names[i]=field.value.trim()||"Jugador "+(i+1)});
+ target=Number(goal.value);
+ if(!ids.some(id=>!excluded.includes(cat(id)))){
+ alert("Activa al menos una categoría de cartas pulsando TODAS.");return;
+ }
+ if(mode==="battle"&&new Set(names.map((_,i)=>teams[i]||"guindi")).size<2){
+ alert("Asigna al menos un jugador a cada equipo.");return;
+ }
+ try{save();start();}catch(err){console.error("Error al iniciar partida",err);alert("No se pudo iniciar: "+(err.message||err));}
+ },true);'''+part[j:]
+part=part.replace('place(startButton,"sp4-hit",6,89.3,88,7.8);','place(startButton,"sp4-hit",6,89.3,88,7.8);startButton.type="button";',1)
+s=s[:a]+part
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25110.js')
+css.write_text(css.read_text()+"""
+#app .sp4-board button[data-act="start"].sp4-hit{position:absolute!important;inset:auto!important;left:6%!important;top:89.3%!important;width:88%!important;height:7.8%!important;max-height:7.8%!important;min-height:0!important;transform:none!important;visibility:visible!important;pointer-events:auto!important;z-index:100!important}
+""")
+copyfile(css,root/'style-25110.css')
+entry=html.read_text().replace('app-2590.js','app-25110.js').replace('style-25100.css','style-25110.css')
+assert 'app-25110.js' in entry and 'style-25110.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2590.js','style-25100.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.10','guindis-v2.25.11')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

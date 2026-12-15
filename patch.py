@@ -1538,3 +1538,27 @@ w=sw.read_text().replace('guindis-v2.16.3','guindis-v2.18.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.18.1 use original portraits in the active player's banner
+s=p.read_text()
+needle="${game.teams?.[game.turn]===\"piparraco\"?\"🫑\":\"🌶️\"}"
+assert needle in s, "Active player emoji not found"
+s=s.replace(needle,"<img class=\"turn-avatar\" src=\"assets/avatar-${game.teams?.[game.turn]===\"piparraco\"?\"piparraco\":\"guindi\"}.png\" alt=\"\">",1)
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2181.js')
+css.write_text(css.read_text()+"""
+.turn-banner h1{display:flex;align-items:center;justify-content:center;gap:.22em}
+.turn-banner h1 .turn-avatar{display:inline-block;width:1.55em;height:1.55em;object-fit:contain;flex:0 0 auto;margin:0;vertical-align:middle;border:0;box-shadow:none;background:none;border-radius:0}
+""")
+copyfile(css,root/'style-2181.css')
+entry=html.read_text().replace('app-2180.js','app-2181.js').replace('style-2180.css','style-2181.css')
+assert 'app-2181.js' in entry and 'style-2181.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.18.0','guindis-v2.18.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

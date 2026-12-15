@@ -2319,3 +2319,32 @@ w=sw.read_text().replace('guindis-v2.23.4','guindis-v2.23.5')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.24 conservative publication cleanup. Source inputs remain available for reproducible builds.
+import hashlib
+active={'app-2350.js','style-2340.css'}
+entry=html.read_text()
+assert all(name in entry for name in active)
+assert all((root/name).is_file() for name in active)
+# Preserve every non-versioned resource, legacy entry point and all media.
+# Only remove historical generated snapshots that are not referenced by active code or entry pages.
+keep={q:hashlib.sha256(q.read_bytes()).hexdigest() for q in root.rglob('*') if q.is_file() and q.name!='sw.js'}
+refs='\n'.join((root/name).read_text() for name in active)+entry+(root/'menu-272.html').read_text()
+removed=[]
+for q in sorted(root.iterdir()):
+    if q.is_file() and re.fullmatch(r'(?:app-\d+\.js|style-\d+\.css)',q.name) and q.name not in active and q.name not in refs:
+        removed.append((q.name,q.stat().st_size))
+        q.unlink()
+assert all(hashlib.sha256(q.read_bytes()).hexdigest()==digest for q,digest in keep.items() if q.exists())
+assert all((root/name).is_file() for name in active)
+assert all(q.exists() or q.name in {name for name,_ in removed} for q in keep)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.23.5','guindis-v2.24.0')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+assert all(name not in files for name,_ in removed)
+assert all(name in files for name in active)
+sw.write_text(w)
+subprocess.run(['node','--check',str(root/'app-2350.js')],check=True)
+subprocess.run(['node','--check',str(sw)],check=True)
+print('V2.24 cleanup: removed',len(removed),'obsolete snapshots;',sum(size for _,size in removed),'bytes; active JS/CSS and all media unchanged')

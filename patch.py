@@ -2036,3 +2036,30 @@ w=sw.read_text().replace('guindis-v2.22.0','guindis-v2.22.1')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.22.2: constrain card to an explicit stage, no overlap with controls.
+css.write_text(css.read_text()+"""
+.gp-card{left:8%;top:37.5%;width:84%;height:43.5%;display:flex!important;align-items:center;justify-content:center;overflow:hidden;container-type:size;background:radial-gradient(ellipse,#321509,#100904 68%,transparent 84%)}
+#app .gp-card>.duel-art{display:block!important;position:relative;flex:none;width:min(100cqw,calc(100cqh * 63 / 88))!important;height:auto!important;aspect-ratio:63/88;max-width:100%!important;max-height:100%!important;margin:0!important;line-height:0}
+#app .gp-card>img,#app .gp-card>.duel-art>img{display:block!important;position:static!important;flex:none;width:min(100cqw,calc(100cqh * 63 / 88))!important;height:auto!important;max-width:100%!important;max-height:100cqh!important;aspect-ratio:63/88;object-fit:contain!important;margin:0!important;box-shadow:none!important}
+#app .gp-card>.duel-art>img{width:100%!important;height:100%!important;max-height:100%!important}
+#app .gp-board .play-tools{left:1.8%;top:11.85%;width:96.4%;height:7.8%;gap:1%;background:transparent!important}
+#app .gp-board .play-tools>button{border:0!important;background:transparent!important;box-shadow:none!important;color:#fff4d1!important}
+.gp-board .header-score{border:0!important;box-shadow:none!important;background:#170c05!important;border-radius:12px!important;margin:0!important}
+#app .gp-board .turn-banner{left:22%;top:24.5%;width:59%;height:6%}
+#app .gp-board .turn-banner h1{border:0!important;box-shadow:none!important;background:transparent!important}
+#app .gp-board .turn-banner h1 .turn-avatar{position:absolute;left:0;top:50%;transform:translate(-50%,-50%);width:12cqw!important;height:12cqw!important}
+.gp-actions{top:83%;height:10%;z-index:3}
+.gp-more{z-index:4}
+""")
+copyfile(css,root/'style-2222.css')
+entry=html.read_text().replace('style-2221.css','style-2222.css')
+assert 'style-2222.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.22.1','guindis-v2.22.2')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

@@ -3305,3 +3305,97 @@ assert 'guindis-v2.25.16' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.17: restore the exact approved home-natural menu, not a redesign.
+# Retain the original illustrated buttons and their relative hit areas.
+# The poster keeps its native proportions; only ambient background extends
+# to cover unused vertical space and safe areas.
+s=p.read_text()
+old="app.dataset.screen=screen==='home'?'home-menu':screen;let h='';if(screen==='home'){"
+new="app.dataset.screen=screen==='home'?'home-original':screen;let h='';if(screen==='home'){"
+assert s.count(old)==1
+s=s.replace(old,new,1)
+a=s.index("if(screen==='home'){")+len("if(screen==='home'){")
+b=s.index("}else if(screen==='setup'){",a)
+s=s[:a]+'''h=`<section class="ho-poster" aria-label="Guindis vs Piparracos"><div class="ho-art" aria-hidden="true"></div>${btn('JUGAR','setup','ho-play')}${game&&game.current?btn('CONTINUAR PARTIDA','resume','ho-resume'):'<button type="button" class="ho-resume ho-disabled" disabled aria-label="No hay partida guardada">CONTINUAR PARTIDA</button>'}${btn('JUGADORES','setup','ho-players')}${btn('CARTAS','gallery','ho-cards')}${btn('REGLAS','help','ho-rules')}${btn('AJUSTES','settings','ho-settings')}<div class="ho-footer">Diversión sin excesos · +18</div></section>`''' +s[b:]
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25170.js')
+css.write_text(css.read_text()+"""
+/* Original illustrated home, proportional and full-bleed. */
+html:has(#app[data-screen="home-original"]){
+ background:#100904!important;height:100dvh!important;overflow:hidden!important;
+}
+body:has(#app[data-screen="home-original"]){
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
+ height:100dvh!important;min-height:0!important;overflow:hidden!important;
+ display:flex!important;align-items:stretch!important;justify-content:center!important;
+ background:#100904!important;
+}
+#app[data-screen="home-original"]{
+ --ho-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;max-width:none!important;height:100dvh!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important;
+ overflow:hidden!important;border:none!important;border-radius:0!important;box-shadow:none!important;
+ background:linear-gradient(90deg,#4c0703,#120904 50%,#103805)!important;
+}
+#app[data-screen="home-original"]::before{
+ content:""!important;display:block!important;position:absolute!important;inset:-12px!important;
+ background:url('assets/home-natural.webp') center/100% 100% no-repeat!important;
+ filter:blur(25px) brightness(.55) saturate(1.2)!important;pointer-events:none!important;z-index:-1!important;
+}
+#app[data-screen="home-original"]::after{display:none!important;content:none!important}
+#app[data-screen="home-original"] .ho-poster{
+ isolation:isolate;position:relative;flex:none;box-sizing:border-box;margin:0;padding:0;border:0;
+ width:min(100%,calc(var(--ho-height) * 852 / 1490));aspect-ratio:852/1490;
+ max-height:var(--ho-height);height:auto;overflow:hidden;
+}
+#app[data-screen="home-original"] .ho-art{
+ position:absolute;inset:0;pointer-events:none;z-index:0;
+ background:url('assets/home-natural.webp') center/100% 100% no-repeat;
+ /* Fade just the outer 1.5% so the artwork blends into its extended background. */
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 1.5%,#000 98.5%,transparent 100%);
+}
+#app[data-screen="home-original"] .ho-poster::after{
+ content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:linear-gradient(to right,#260400 0%,#260400 1%,transparent 4%,transparent 96%,#071b02 99%,#071b02 100%);
+}
+#app[data-screen="home-original"] .ho-poster button{
+ position:absolute!important;display:block!important;box-sizing:border-box!important;
+ margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;border:0!important;border-radius:14px!important;
+ background:transparent!important;color:transparent!important;box-shadow:none!important;text-shadow:none!important;
+ font-size:0!important;opacity:1!important;z-index:5!important;touch-action:manipulation;cursor:pointer;
+}
+#app[data-screen="home-original"] .ho-poster button:focus-visible{outline:2px solid #fff4ad!important;outline-offset:1px}
+#app[data-screen="home-original"] .ho-poster button:active:not(:disabled){background:#ffffff18!important}
+#app[data-screen="home-original"] .ho-poster .ho-play{left:12%;top:57.5%;width:76%;height:9.5%}
+#app[data-screen="home-original"] .ho-poster .ho-resume{left:23%;top:67.5%;width:54%;height:5.5%}
+#app[data-screen="home-original"] .ho-poster .ho-disabled{background:#0007!important;cursor:default}
+#app[data-screen="home-original"] .ho-poster .ho-players{left:10%;top:74%;width:39.5%;height:6.5%}
+#app[data-screen="home-original"] .ho-poster .ho-cards{left:51%;top:74%;width:39.5%;height:6.5%}
+#app[data-screen="home-original"] .ho-poster .ho-rules{left:10%;top:82%;width:39.5%;height:6.5%}
+#app[data-screen="home-original"] .ho-poster .ho-settings{left:51%;top:82%;width:39.5%;height:6.5%}
+#app[data-screen="home-original"] .ho-footer{
+ position:absolute;left:25%;top:93.1%;width:50%;height:3.1%;z-index:4;
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;pointer-events:none;
+ background:linear-gradient(90deg,#280906,#100d06 50%,#102507);
+ color:#fff4d6;font-family:Arial,sans-serif;font-style:italic;font-weight:600;font-size:clamp(10px,2.7vw,15px);
+}
+""")
+copyfile(css,root/'style-25170.css')
+entry=html.read_text().replace('style-25160.css','style-25170.css').replace('app-25150.js','app-25170.js')
+assert 'style-25170.css' in entry and 'app-25170.js' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('style-25160.css','app-25150.js'):
+    (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.16','guindis-v2.25.17')
+assert 'guindis-v2.25.17' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

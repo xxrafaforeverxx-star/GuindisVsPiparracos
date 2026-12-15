@@ -3100,3 +3100,63 @@ assert 'guindis-v2.25.13' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.14: restore undistorted artwork on tall phones.
+# The portrait artwork has a native 852:1846 aspect ratio. Scale the entire
+# canvas uniformly and bleed the same colored background into safe areas.
+css.write_text(css.read_text()+"""
+html{background-color:#100904; color-scheme:dark}
+@media (max-width:700px) and (orientation:portrait){
+html:has(#app[data-screen=home]){background:#100904!important}
+body:has(#app[data-screen=home]){
+ --home-available:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ position:relative!important;isolation:isolate!important;
+ background:#100904!important;
+}
+body:has(#app[data-screen=home])::before{
+ display:block!important;content:""!important;position:fixed!important;inset:-18px!important;
+ background:linear-gradient(90deg,#2c04032b,#10090430,#071e022b),url('assets/home-premium.webp') center/100% 100% no-repeat!important;
+ filter:blur(16px) brightness(.77)!important;opacity:1!important;z-index:-1!important;pointer-events:none!important;
+}
+#app[data-screen=home]{
+ flex:none!important;width:min(100%,calc(var(--home-available) * 852 / 1846))!important;
+ max-width:none!important;height:auto!important;min-height:0!important;max-height:var(--home-available)!important;
+ aspect-ratio:852/1846!important;margin:0!important;padding:0!important;
+ background:none!important;overflow:hidden!important;
+}
+#app[data-screen=home]::after{
+ display:block!important;content:""!important;position:absolute!important;inset:0!important;
+ background:url('assets/home-premium.webp') center/100% 100% no-repeat!important;
+ mask-image:linear-gradient(to right,transparent 0%,#000 3%,#000 97%,transparent 100%);
+ z-index:0!important;pointer-events:none!important;
+}
+#app[data-screen=home]::before{
+ left:21%!important;top:91.05%!important;width:58%!important;height:2.9%!important;
+ background:linear-gradient(90deg,#271007,#111006 50%,#162706)!important;
+ color:#fff4d6!important;font-size:clamp(10px,2.65vw,14px)!important;
+}
+#app[data-screen=home] button.primary{inset:57.5% auto auto 3%!important;width:94%!important;height:9.8%!important}
+#app[data-screen=home] button[data-act="resume"]{inset:68.1% auto auto 16%!important;width:68%!important;height:5.7%!important}
+#app[data-screen=home] .grid button:nth-child(1){inset:74.7% auto auto 2.5%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(2){inset:74.7% auto auto 51%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(3){inset:81.7% auto auto 2.5%!important;width:47%!important;height:6.3%!important}
+#app[data-screen=home] .grid button:nth-child(4){inset:81.7% auto auto 51%!important;width:47%!important;height:6.3%!important}
+}
+""")
+copyfile(css,root/'style-25140.css')
+entry=html.read_text().replace('style-25130.css','style-25140.css')
+entry=entry.replace('<meta name="theme-color" content="#140b09">','<meta name="theme-color" content="#100904">')
+if 'apple-mobile-web-app-status-bar-style' not in entry:
+    entry=entry.replace('<meta name="apple-mobile-web-app-capable" content="yes">','<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">')
+assert 'style-25140.css' in entry and 'app-25120.js' in entry and 'apple-mobile-web-app-status-bar-style' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+(root/'style-25130.css').unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.25.13','guindis-v2.25.14')
+assert 'guindis-v2.25.14' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

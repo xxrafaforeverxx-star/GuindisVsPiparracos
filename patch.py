@@ -2348,3 +2348,65 @@ sw.write_text(w)
 subprocess.run(['node','--check',str(root/'app-2350.js')],check=True)
 subprocess.run(['node','--check',str(sw)],check=True)
 print('V2.24 cleanup: removed',len(removed),'obsolete snapshots;',sum(size for _,size in removed),'bytes; active JS/CSS and all media unchanged')
+
+
+# V2.24.1: approved illustrated rules, preserve existing navigation and readable text.
+copyfile(Path('rules-premium-v241.webp'),root/'assets/rules-premium-v241.webp')
+rules_bytes=(root/'assets/rules-premium-v241.webp').read_bytes()
+assert rules_bytes[:4]==b'RIFF' and rules_bytes[8:12]==b'WEBP'
+s=p.read_text()
+needle='if(app.dataset.screen!=="help"||app.querySelector(".scoring-help"))return;'
+assert needle in s
+s=s.replace(needle,'if(app.dataset.screen!=="help"||app.querySelector(".scoring-help,.rp-board"))return;',1)
+s+='''
+function mountPremiumRules(){
+ if(app.dataset.screen!=="help"||app.querySelector(".rp-board"))return;
+ const back=app.querySelector(".bar button")||app.querySelector("button[data-act]");
+ if(!back)return;
+ const board=document.createElement("section");board.className="rp-board";
+ const poster=document.createElement("div");poster.className="rp-poster";
+ const img=document.createElement("img");img.src="assets/rules-premium-v241.webp";img.alt="Reglamento ilustrado de Guindis vs Piparracos. Consulta la versión de texto al final.";img.className="rp-art";
+ const original=[...app.children];
+ const detail=document.createElement("details");detail.className="rp-detail";
+ detail.innerHTML='<summary>Reglamento completo · ampliar texto</summary><section><h2>Cómo se juega</h2><p>Roba una carta por turno y sigue su instrucción. Las prohibiciones y cambios de reglas se asignan al jugador del turno y siguen activos hasta que el grupo los retire. El comodín permite evitar una carta. Puedes rechazar cualquier actividad.</p><h2>Cartas de duelo</h2><p>Elige un rival y marca quién ha ganado. El ganador suma 3 puntos y el perdedor resta 1. Cada duelo solo se contabiliza una vez. Pasar el duelo resta 1 punto.</p><h2>Beber es voluntario</h2><p>Las bebidas no dan puntos. Solo mayores de 18 años. No conduzcas después de beber.</p></section>';
+ const scoring=app.querySelector(".scoring-help");if(scoring)detail.append(scoring);else detail.insertAdjacentHTML("beforeend",scoringHelp());
+ back.classList.add("rp-back");back.setAttribute("aria-label","Volver");
+ poster.append(img,back);board.append(poster,detail);
+ for(const node of original)node.remove();
+ app.append(board);
+}
+new MutationObserver(mountPremiumRules).observe(app,{childList:true,attributes:true,attributeFilter:["data-screen"]});
+mountPremiumRules();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2410.js')
+css.write_text(css.read_text()+"""
+body:has(#app[data-screen=help] .rp-board){background:#100905!important;overflow:auto!important}
+#app[data-screen=help]:has(.rp-board){display:block!important;max-width:none!important;width:100%!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;background:#100905!important}
+.rp-board{width:min(100%,560px);margin:0 auto;padding:0 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}
+.rp-poster{position:relative;width:100%;aspect-ratio:852/1846;overflow:hidden}
+#app .rp-art{display:block!important;width:100%!important;height:auto!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;object-fit:contain!important}
+#app .rp-back{position:absolute!important;left:1%;top:9.5%;width:17%;height:4.7%;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;z-index:5;cursor:pointer}
+#app .rp-back:focus-visible{opacity:1!important;outline:3px solid #fff}
+.rp-detail{margin:8px 10px 16px;padding:12px;border:1px solid #d6a64c;border-radius:14px;background:#1a1008;color:#fff0cf;text-align:left}
+.rp-detail summary{font-weight:900;color:#ffd675;cursor:pointer;text-align:center;padding:8px}
+.rp-detail h2{color:#ffd675;font-size:18px}
+#app[data-screen=help] .rp-detail p{font-size:15px!important;line-height:1.5!important}
+#app[data-screen=help] .rp-detail .scoring-help>div{font-size:15px!important}
+""")
+copyfile(css,root/'style-2410.css')
+entry=html.read_text().replace('app-2350.js','app-2410.js').replace('style-2340.css','style-2410.css')
+assert 'app-2410.js' in entry and 'style-2410.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+# Retire only the superseded active snapshots after the replacement is ready.
+for name in ('app-2350.js','style-2340.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.24.0','guindis-v2.24.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+assert all(name in files for name in ('app-2410.js','style-2410.css','assets/rules-premium-v241.webp'))
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

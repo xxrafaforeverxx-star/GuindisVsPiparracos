@@ -2150,3 +2150,25 @@ w=sw.read_text().replace('guindis-v2.22.3','guindis-v2.23.0')
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.23.1: embed verified artwork directly in the stylesheet; no separate image request.
+import base64
+art_bytes=(root/'assets/game-premium-v223.webp').read_bytes()
+assert art_bytes[:4]==b'RIFF' and art_bytes[8:12]==b'WEBP', 'Invalid WebP artwork'
+art_uri='data:image/webp;base64,'+base64.b64encode(art_bytes).decode('ascii')
+css.write_text(css.read_text()+"""
+#app .gp-board{background-image:url('"""+art_uri+"""')!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+#app .gp-board>.gp-art{display:none!important}
+#app .gp-board .turn-banner h1.gp-green::before{display:none!important}
+""")
+copyfile(css,root/'style-2231.css')
+entry=html.read_text().replace('style-2230.css','style-2231.css')
+assert 'style-2231.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.23.0','guindis-v2.23.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

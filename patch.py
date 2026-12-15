@@ -2410,3 +2410,96 @@ w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,co
 assert all(name in files for name in ('app-2410.js','style-2410.css','assets/rules-premium-v241.webp'))
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.1: continuous setup artwork, live original controls and two-player pagination.
+copyfile(Path('setup-premium-v251.webp'),root/'assets/setup-premium-v251.webp')
+setup_bytes=(root/'assets/setup-premium-v251.webp').read_bytes()
+assert setup_bytes[:4]==b'RIFF' and setup_bytes[8:12]==b'WEBP'
+setup_uri='data:image/webp;base64,'+base64.b64encode(setup_bytes).decode('ascii')
+s=p.read_text()
+s+='''
+let setupPage=0;
+function mountPremiumSetup(){
+ if(app.dataset.screen!=="setup"||app.querySelector(".sp-board"))return;
+ const players=[...app.querySelectorAll(".player-choice")];
+ const get=a=>app.querySelector('button[data-act="'+a+'"]');
+ const minus=get("minus"),plus=get("plus"),classic=get("mode:classic"),battle=get("mode:battle"),goal=app.querySelector(".classic-target"),back=app.querySelector(".bar button"),startButton=get("start");
+ if(!players.length||!minus||!plus||!classic||!battle||!goal||!back||!startButton)return;
+ const cats=["Prohibición","Cambio de reglas","Reto","Bebida","Yo nunca","Acción gamberra","Duelo","Especial"];
+ const categoryButtons=cats.map(c=>get("category:"+c)||get("category:"+c+"es"));
+ if(categoryButtons.some(b=>!b))return;
+ const board=document.createElement("section");board.className="sp-board";
+ function place(node,cls,x,y,w,h){node.classList.add("sp-slot",cls);Object.assign(node.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});board.append(node)}
+ const original=[...app.children];
+ place(back,"sp-hit",4,10,16,4.5);place(minus,"sp-hit",27,18.5,12,4.5);place(plus,"sp-hit",61,18.5,12,4.5);
+ const count=document.createElement("div");count.textContent=players.length;place(count,"sp-count",40,18.5,20,4.6);
+ const maxPage=Math.ceil(players.length/2)-1;setupPage=Math.max(0,Math.min(setupPage,maxPage));
+ const pageNodes=[];
+ players.forEach((row,i)=>{
+ const input=row.querySelector("input"),buttons=[...row.querySelectorAll(".team-choice button")];
+ if(!input||buttons.length!==2)return;
+ const item=document.createElement("div");item.className="sp-player";item.dataset.page=Math.floor(i/2);
+ input.placeholder="Jugador "+(i+1);item.append(input,...buttons);
+ place(item,"sp-player-slot",5,i%2?35.6:26.7,90,7.8);pageNodes.push(item);
+ });
+ const pager=document.createElement("div");pager.className="sp-pager";
+ const prev=document.createElement("button"),next=document.createElement("button"),status=document.createElement("span");
+ prev.type=next.type="button";prev.textContent="‹";next.textContent="›";prev.setAttribute("aria-label","Jugadores anteriores");next.setAttribute("aria-label","Jugadores siguientes");
+ function showPage(){pageNodes.forEach(n=>n.hidden=Number(n.dataset.page)!==setupPage);prev.disabled=setupPage===0;next.disabled=setupPage===maxPage;status.textContent=(setupPage+1)+" / "+(maxPage+1)}
+ prev.onclick=()=>{setupPage=Math.max(0,setupPage-1);showPage()};next.onclick=()=>{setupPage=Math.min(maxPage,setupPage+1);showPage()};
+ pager.append(prev,status,next);place(pager,"sp-pages",34,43.5,32,1.9);pager.hidden=maxPage===0;
+ place(classic,"sp-mode",6,49.8,43,9);place(battle,"sp-mode",52,49.8,42,9);
+ classic.classList.toggle("sp-selected",mode==="classic");battle.classList.toggle("sp-selected",mode==="battle");
+ classic.textContent="CLÁSICO (INDIVIDUAL)";battle.textContent="GUINDIS VS PIPARRACOS (EQUIPOS)";
+ place(goal,"sp-goal",14,64.9,72,3.8);
+ const slots=[[6,75.2,29,4.1],[37,75.2,29,4.1],[67.5,75.2,26,4.1],[6,80.2,18,4],[26,80.2,21,4],[49,80.2,22,4],[73,80.2,21,4],[33,85.1,34,3.2]];
+ categoryButtons.forEach((b,i)=>{b.classList.toggle("sp-off",excluded.includes(b.dataset.act.slice(9)));b.setAttribute("aria-pressed",String(!excluded.includes(b.dataset.act.slice(9))));place(b,"sp-category",...slots[i])});
+ place(startButton,"sp-hit",6,90.2,88,7);
+ for(const node of original)node.remove();app.append(board);showPage();
+}
+new MutationObserver(mountPremiumSetup).observe(app,{childList:true,attributes:true,attributeFilter:["data-screen"]});
+mountPremiumSetup();
+'''
+p.write_text(s)
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-2510.js')
+css.write_text(css.read_text()+"""
+body:has(.sp-board){margin:0!important;overflow:hidden!important;background:#100905!important}
+#app[data-screen=setup]:has(.sp-board){width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;display:grid!important;place-items:center!important}
+.sp-board{position:relative;width:min(100vw,65dvh);height:100dvh;overflow:hidden;container-type:inline-size;background:url('"""+setup_uri+"""') center/100% 100% no-repeat}
+#app .sp-board .sp-slot{position:absolute!important;box-sizing:border-box!important;margin:0!important;min-height:0!important;min-width:0!important;max-width:none!important}
+#app .sp-board .sp-hit{opacity:0!important}
+.sp-count{display:grid;place-items:center;background:#100e08;font-size:7cqw;font-weight:900;color:white}
+#app .sp-player{display:grid;grid-template-columns:40% 29% 29%;gap:1%;align-items:center;padding:1.5%;background:linear-gradient(110deg,#30100b,#110d08,#102607);border:1px solid #e6b65c;border-radius:12px}
+#app .sp-player[hidden],#app .sp-pages[hidden]{display:none!important}
+#app .sp-player input,#app .sp-player button{width:100%!important;height:75%!important;min-height:0!important;min-width:0!important;padding:2px!important;margin:0!important;font-size:3.3cqw!important;border-radius:9px!important;text-align:center}
+#app .sp-player input{background:#181515!important;color:#fff!important}
+#app .sp-player button{opacity:1!important;background:#272323!important;color:#aaa!important}
+#app .sp-player button[aria-pressed=true]{color:white!important;background:linear-gradient(#e73222,#780600)!important}
+#app .sp-player button:last-child[aria-pressed=true]{background:linear-gradient(#76be13,#194600)!important}
+.sp-pager{display:flex;align-items:center;justify-content:space-between;background:#160e06;border-radius:8px;color:#ffe7a2;font-size:3cqw}
+#app .sp-pager button{height:100%;min-height:0!important;padding:0 10px!important;font-size:4cqw!important}
+#app .sp-mode{font-size:4cqw!important;line-height:1.05!important;white-space:normal!important;border:2px solid #cba64d!important;background:linear-gradient(#821d10,#350700)!important;box-shadow:none!important;color:#fff!important;padding:4px!important;border-radius:12px!important}
+#app .sp-mode[data-act="mode:battle"]{background:linear-gradient(#397d0e,#103000)!important}
+#app .sp-mode.sp-selected{border-color:#fff2b0!important;box-shadow:inset 0 0 12px #fff09b,0 0 7px #ffd471!important}
+#app .sp-mode.sp-selected::after{content:" ✓";color:#a7ff61}
+#app .sp-goal{background:#160f08!important;border:1px solid #ffd16b!important;color:#fff3cd!important;font-size:4cqw!important;text-align:center;border-radius:12px!important;padding:0!important}
+#app .sp-category{background:transparent!important;color:transparent!important;text-shadow:none!important;box-shadow:none!important;border:0!important;padding:0!important;font-size:0!important;border-radius:10px!important}
+#app .sp-category::after{content:"✓";position:absolute;right:2px;top:0;color:#a6ff61;background:#153b05;border-radius:50%;font:900 3cqw Arial;padding:1px}
+#app .sp-category.sp-off{background:#0009!important}
+#app .sp-category.sp-off::after{content:"×";color:#ff7373;background:#480a06}
+""")
+copyfile(css,root/'style-2510.css')
+entry=html.read_text().replace('app-2410.js','app-2510.js').replace('style-2410.css','style-2510.css')
+assert 'app-2510.js' in entry and 'style-2510.css' in entry
+html.write_text(entry)
+(root/'menu-272.html').write_text(entry)
+for name in ('app-2410.js','style-2410.css'):
+    if name not in entry and name not in s and name not in css.read_text():
+        (root/name).unlink(missing_ok=True)
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text().replace('guindis-v2.24.1','guindis-v2.25.1')
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w)
+subprocess.run(['node','--check',str(sw)],check=True)

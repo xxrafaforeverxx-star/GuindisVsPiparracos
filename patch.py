@@ -3433,3 +3433,151 @@ assert 'guindis-v2.25.18' in w
 w = re.sub(r'const FILES=.*?;', lambda _: 'const FILES=' + json.dumps(files) + ';', w, count=1)
 sw.write_text(w, encoding='utf-8')
 subprocess.run(['node', '--check', str(sw)], check=True)
+
+
+# V2.25.19: full-screen royal legendary-card reveal.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root = Path('public')
+assets = root / 'assets'
+copyfile(Path('legend-royal-v2519.webp'), assets / 'legend-royal-v2519.webp')
+p = root / 'app.js'
+css = root / 'style.css'
+s = p.read_text(encoding='utf-8')
+start = s.index('function showLegendary(id){')
+end = s.index('function individualRanking()', start)
+s = s[:start] + r'''
+function showLegendary(id){
+ const old=document.querySelector(".legend-reveal");
+ if(old){if(typeof old.royalClose==="function")old.royalClose();else old.remove()}
+ const previousFocus=document.activeElement,wasInert=app.inert;
+ const el=document.createElement("div");
+ el.className="legend-reveal royal-reveal";
+ el.setAttribute("role","dialog");
+ el.setAttribute("aria-modal","true");
+ el.setAttribute("aria-label","¡Carta legendaria!");
+ const stage=document.createElement("section");stage.className="royal-stage";
+ const card=document.createElement("div");card.className="royal-card";
+ const flip=document.createElement("div");flip.className="royal-flip";
+ const back=document.createElement("img");back.className="royal-back";back.src="assets/back.webp";back.alt="";back.setAttribute("aria-hidden","true");back.draggable=false;
+ const art=document.createElement("img");art.className="royal-front";art.src=img(id);art.alt="Carta especial revelada";art.draggable=false;
+ flip.append(back,art);card.append(flip);
+ const glow=document.createElement("div");glow.className="royal-glow";glow.setAttribute("aria-hidden","true");
+ for(let i=0;i<24;i++){
+   const spark=document.createElement("i");spark.className="royal-spark";
+   spark.style.setProperty("--x",(20+Math.random()*60)+"%");
+   spark.style.setProperty("--y",(28+Math.random()*47)+"%");
+   spark.style.setProperty("--delay",(Math.random()*.6)+"s");
+   spark.style.setProperty("--dx",((Math.random()-.5)*140)+"px");
+   spark.style.setProperty("--dy",((Math.random()-.5)*190)+"px");
+   spark.setAttribute("aria-hidden","true");stage.append(spark)
+ }
+ const next=document.createElement("button");next.type="button";next.className="royal-continue";next.textContent="CONTINUAR";
+ stage.append(glow,card,next);el.append(stage);document.body.append(el);
+ app.inert=true;document.body.classList.add("royal-reveal-open");
+ let closed=false;
+ const close=()=>{
+   if(closed)return;closed=true;app.inert=wasInert;
+   document.body.classList.remove("royal-reveal-open");el.remove();
+   if(previousFocus?.isConnected)previousFocus.focus();
+ };
+ el.royalClose=close;
+ next.addEventListener("click",ev=>{ev.stopPropagation();close()});
+ card.addEventListener("click",()=>card.classList.add("royal-instant"));
+ el.addEventListener("keydown",ev=>{
+   if(ev.key==="Escape"){ev.preventDefault();close()}
+   else if(ev.key==="Tab"){ev.preventDefault();next.focus()}
+ });
+ requestAnimationFrame(()=>{if(!closed)next.focus({preventScroll:true})});
+}
+
+''' + s[end:]
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25190.js')
+css.write_text(css.read_text(encoding='utf-8')+r'''
+/* Royal special-card presentation: original artwork + dynamic full card. */
+body.royal-reveal-open{overflow:hidden!important;overscroll-behavior:none!important}
+.legend-reveal.royal-reveal{
+ position:fixed!important;inset:0!important;z-index:100001!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;
+ background:#160b03!important;animation:none!important;overflow:hidden!important;
+ touch-action:none!important;cursor:default!important;isolation:isolate;
+}
+.royal-reveal .royal-stage{
+ position:relative!important;display:block!important;isolation:isolate;
+ width:100%!important;height:100%!important;max-width:min(100vw,61dvh)!important;max-height:none!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:url('assets/legend-royal-v2519.webp') center/100% 100% no-repeat!important;
+ overflow:hidden!important;
+}
+.royal-reveal .royal-card{
+ position:absolute!important;left:50%;top:53%;width:min(70%,calc(45dvh * .716))!important;
+ aspect-ratio:63/88;max-height:46%;height:auto;
+ transform:translate(-50%,-50%);z-index:3;perspective:1000px;
+}
+.royal-reveal .royal-flip{
+ position:absolute;inset:0;transform-style:preserve-3d;
+ animation:royal-flip 1.65s cubic-bezier(.22,.74,.15,1) both;
+ /* Gold outline is placed on each card face to preserve 3D flipping. */
+}
+.royal-reveal .royal-card img{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ object-fit:contain!important;border:0!important;border-radius:8px!important;box-shadow:0 0 20px #ffbd24aa!important;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:none!important;
+ pointer-events:none;display:block!important;
+}
+.royal-reveal .royal-back{transform:rotateY(0deg)}
+.royal-reveal .royal-front{transform:rotateY(180deg)}
+.royal-reveal .royal-card.royal-instant .royal-flip{animation:none;transform:rotateY(180deg)}
+.royal-reveal .royal-glow{
+ position:absolute;z-index:1;left:50%;top:53%;width:90%;height:56%;transform:translate(-50%,-50%);
+ pointer-events:none;background:radial-gradient(ellipse,#fff1bc66 0%,#ffb30030 45%,transparent 73%);
+ animation:royal-glow 2.4s ease-out both;
+}
+.legend-reveal.royal-reveal .royal-spark{
+ position:absolute;left:var(--x);top:var(--y);height:4px;width:4px;z-index:4;
+ border-radius:50%;background:#fff5cb;box-shadow:0 0 12px 3px #ffd12d;
+ animation:royal-spark 1.35s calc(.55s + var(--delay)) both;pointer-events:none;
+}
+.royal-reveal .royal-continue{
+ appearance:none!important;position:absolute!important;left:50%!important;bottom:max(5.1%,calc(env(safe-area-inset-bottom,0px) + 10px))!important;
+ transform:translateX(-50%)!important;width:82%!important;height:7.8%!important;min-height:44px!important;
+ max-width:none!important;margin:0!important;padding:0 9px!important;z-index:5!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;
+ border:3px solid #ffc23d!important;border-radius:999px!important;
+ background:linear-gradient(180deg,#5a370b 0%,#160b04 36%,#050302 66%,#442903 100%)!important;
+ color:#fff1b1!important;text-shadow:0 2px 0 #673000,0 0 9px #ffac14!important;
+ box-shadow:inset 0 0 0 2px #fff0a1,inset 0 0 14px #f7b621,0 0 20px #ffbc3199!important;
+ font-family:Impact,'Arial Narrow',Arial,sans-serif!important;font-weight:900!important;font-style:italic!important;
+ font-size:clamp(22px,6.6vw,36px)!important;letter-spacing:1px!important;touch-action:manipulation!important;cursor:pointer!important;
+}
+.royal-reveal .royal-continue:active{filter:brightness(.85)}
+.royal-reveal .royal-continue:focus-visible{outline:2px solid #fff!important;outline-offset:3px}
+@keyframes royal-flip{0%{transform:scale(.62) rotateY(0deg);opacity:0}25%{transform:scale(.93) rotateY(0deg);opacity:1}72%{transform:scale(1.035) rotateY(180deg);opacity:1}100%{transform:scale(1) rotateY(180deg);opacity:1}}
+@keyframes royal-glow{0%{opacity:0;scale:.7}52%{opacity:1;scale:1.04}100%{opacity:.63;scale:1}}
+@keyframes royal-spark{from{opacity:0;transform:translate(0,0) scale(.5)}18%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1)}}
+@media (prefers-reduced-motion:reduce){
+ .royal-reveal .royal-flip{animation:none!important;transform:rotateY(180deg)!important}
+ .royal-reveal .royal-glow,.royal-reveal .royal-spark{animation:none!important}
+ .royal-reveal .royal-spark{display:none!important}
+}
+''',encoding='utf-8')
+copyfile(css,root/'style-25190.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('style-25170.css','style-25190.css').replace('app-25170.js','app-25190.js')
+    assert 'style-25190.css' in entry and 'app-25190.js' in entry
+    page.write_text(entry,encoding='utf-8')
+for filename in ('style-25170.css','app-25170.js'):
+    (root/filename).unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.18','guindis-v2.25.19')
+assert 'guindis-v2.25.19' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

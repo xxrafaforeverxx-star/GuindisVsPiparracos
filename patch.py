@@ -3399,3 +3399,37 @@ assert 'guindis-v2.25.17' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w)
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.18: official new square mascot icon, iOS and Android.
+from shutil import copyfile
+import json
+import re
+root = Path('public')
+assets = root / 'assets'
+assets.mkdir(exist_ok=True)
+for size in (192, 512):
+    filename = f'icon-{size}-v2518.png'
+    copyfile(Path(filename), assets / filename)
+    # Keep the older paths functional for existing installations.
+    copyfile(Path(filename), assets / f'icon-{size}.png')
+manifest = root / 'manifest.webmanifest'
+data = json.loads(manifest.read_text(encoding='utf-8'))
+data['icons'] = [
+    {'src': f'assets/icon-{size}-v2518.png', 'sizes': f'{size}x{size}', 'type': 'image/png', 'purpose': 'any'}
+    for size in (192, 512)
+]
+manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+for filename in ('index.html', 'menu-272.html'):
+    page = root / filename
+    entry = page.read_text(encoding='utf-8')
+    entry = entry.replace('assets/icon-192.png', 'assets/icon-192-v2518.png')
+    assert 'assets/icon-192-v2518.png' in entry, f'Apple touch icon missing in {filename}'
+    page.write_text(entry, encoding='utf-8')
+sw = root / 'sw.js'
+files = ['./'] + sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name != 'sw.js' and not any(x.startswith('.') or x == '__MACOSX' for x in q.relative_to(root).parts))
+w = sw.read_text(encoding='utf-8').replace('guindis-v2.25.17', 'guindis-v2.25.18')
+assert 'guindis-v2.25.18' in w
+w = re.sub(r'const FILES=.*?;', lambda _: 'const FILES=' + json.dumps(files) + ';', w, count=1)
+sw.write_text(w, encoding='utf-8')
+subprocess.run(['node', '--check', str(sw)], check=True)

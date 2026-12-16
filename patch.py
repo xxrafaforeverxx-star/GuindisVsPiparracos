@@ -3581,3 +3581,55 @@ assert 'guindis-v2.25.19' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.20: save verified wild cards directly from the royal reveal.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root=Path('public')
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+old='if(a==="wild-save"){if(((game.current>=96&&game.current<=100)&&game.current<=100)&&gvConfirm("¿Es una carta Comodín?")){game.wild??={};game.wild[game.turn]=(game.wild[game.turn]||0)+1;game.turn=(game.turn+1)%game.players.length;draw()}return}'
+new='if(a==="wild-save"){if(!saveRevealedWild(game?.current)){gvAlert("Solo se puede guardar una carta Comodín.")}return}'
+assert s.count(old)==1, 'Expected one legacy wild-save handler'
+s=s.replace(old,new,1)
+a=s.index('function showLegendary(id){')
+b=s.index('function individualRanking()',a)
+part=s[a:b]
+part=part.replace('function showLegendary(id){','''function isWildCard(id){return id===96||id===97}
+function saveRevealedWild(id){
+ if(!game||!isWildCard(id)||game.current!==id)return false;
+ game.wild??={};
+ game.wild[game.turn]=(game.wild[game.turn]||0)+1;
+ game.turn=(game.turn+1)%game.players.length;
+ draw();
+ return true;
+}
+function showLegendary(id){''',1)
+part=part.replace('const previousFocus=document.activeElement,wasInert=app.inert;','const previousFocus=document.activeElement,wasInert=app.inert,revealGame=game,revealTurn=game?.turn;\n const wild=isWildCard(id);',1)
+part=part.replace('next.textContent="CONTINUAR";','next.textContent=wild?"GUARDAR COMODÍN":"CONTINUAR";',1)
+part=part.replace('next.addEventListener("click",ev=>{ev.stopPropagation();close()});','''next.addEventListener("click",ev=>{
+   ev.stopPropagation();if(closed)return;
+   const shouldSave=wild&&game===revealGame&&game?.current===id&&game?.turn===revealTurn;
+   close();
+   if(shouldSave)saveRevealedWild(id);
+ });''',1)
+assert 'next.textContent=wild?' in part and 'if(shouldSave)saveRevealedWild(id);' in part
+s=s[:a]+part+s[b:]
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+copyfile(p,root/'app-25200.js')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25190.js','app-25200.js')
+    assert 'app-25200.js' in entry
+    page.write_text(entry,encoding='utf-8')
+(root/'app-25190.js').unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.19','guindis-v2.25.20')
+assert 'guindis-v2.25.20' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

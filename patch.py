@@ -3796,3 +3796,69 @@ assert 'guindis-v2.25.22' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.23 — preserve the seven illustrated category tiles and add Duelo as the eighth.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root=Path('public')
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+old='poster.append(img,wildRules,back);board.append(poster,detail);'
+new=r'''const cardTypes=document.createElement("section");cardTypes.className="rp-card-types";cardTypes.setAttribute("aria-label","Tipos de cartas");
+ const types=[
+  ["Prohibición","Cosas que no puedes hacer.",44,110],
+  ["Cambio de reglas","Modifican cómo se juega.",157,109],
+  ["Reto","Desafíos para demostrar tu habilidad.",268,108],
+  ["Duelo","Reta a otro jugador.",0,0],
+  ["Bebida","Acciones para beber.",378,108],
+  ["Yo nunca","Confesiones divertidas del grupo.",487,108],
+  ["Acción gamberra","Acciones locas y humorísticas.",596,108],
+  ["Especiales","Cartas únicas con efectos especiales.",706,108]
+ ];
+ for(const [name,description,x,w] of types){
+  const tile=document.createElement("div");tile.className="rp-type-tile";
+  tile.setAttribute("role","img");tile.setAttribute("aria-label",name+": "+description);
+  if(name==="Duelo"){
+   tile.classList.add("rp-duel-tile");
+   tile.innerHTML='<span class="rp-duel-swords" aria-hidden="true">⚔️</span><strong aria-hidden="true">DUELO</strong><span class="rp-duel-copy" aria-hidden="true">Reta a otro jugador.</span>';
+  }else{
+   const sprite=document.createElement("img");sprite.src=img.src;sprite.alt="";sprite.setAttribute("aria-hidden","true");sprite.className="rp-type-sprite";
+   for(const [prop,value] of Object.entries({width:(852/w*100)+"%",left:(-x/w*100)+"%",height:(1846/186*100)+"%",top:(-689/186*100)+"%"}))sprite.style.setProperty(prop,value,"important");
+   tile.append(sprite);
+  }
+  cardTypes.append(tile);
+ }
+ poster.append(img,cardTypes,wildRules,back);board.append(poster,detail);'''
+assert s.count(old)==1
+s=s.replace(old,new,1)
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+css=root/'style.css'
+css.write_text(css.read_text(encoding='utf-8')+r'''
+/* V2.25.23: eight categories in the original framed row. */
+.rp-card-types{position:absolute;z-index:2;left:5.1%;top:37.32%;width:90.7%;height:10.08%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0.36cqw;background:linear-gradient(90deg,#2c0e07,#170905 48%,#112300);box-sizing:border-box;padding:0;overflow:hidden}
+.rp-type-tile{min-width:0;height:100%;position:relative;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;text-align:center;box-sizing:border-box}
+.rp-card-types .rp-type-sprite{position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;object-fit:fill!important;pointer-events:none}
+.rp-duel-tile{height:calc(100% - .8cqw);margin-top:.55cqw;border:0.2cqw solid #ffa72b;border-radius:1.75cqw;background:radial-gradient(ellipse at 50% 3%,#ffb43c 0%,transparent 34%),linear-gradient(145deg,#8b1907,#350a09 45%,#102700 100%);box-shadow:inset 0 0 0.8cqw #f098226e,0 0 0.3cqw #ffb82b;display:flex;flex-direction:column;align-items:center;padding:0 0.35cqw}
+.rp-duel-swords{font-size:5.8cqw;line-height:1.14;display:block;height:7.1cqw;text-shadow:0 0.25cqw #120700,0 0 0.5cqw #ffbb47;filter:drop-shadow(0 0.2cqw 0.15cqw #000)}
+.rp-duel-tile strong{font:900 italic 2.45cqw/1.1 'Arial Narrow',Arial,sans-serif;color:#fff4db;text-shadow:0.15cqw 0.24cqw #000,0 0 .25cqw #000;white-space:nowrap;margin:0.05cqw 0 1.15cqw}
+.rp-duel-copy{font:500 1.99cqw/1.18 Arial,sans-serif;color:#fff4df;text-shadow:0 0.15cqw #000;max-width:100%;overflow-wrap:normal}
+''',encoding='utf-8')
+copyfile(p,root/'app-25230.js')
+copyfile(css,root/'style-25230.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25220.js','app-25230.js').replace('style-25220.css','style-25230.css')
+    assert 'app-25230.js' in entry and 'style-25230.css' in entry
+    page.write_text(entry,encoding='utf-8')
+for old in ('app-25220.js','style-25220.css'):
+    (root/old).unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.22','guindis-v2.25.23')
+assert 'guindis-v2.25.23' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

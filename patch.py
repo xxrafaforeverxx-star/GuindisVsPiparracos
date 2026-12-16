@@ -4041,3 +4041,113 @@ assert 'guindis-v2.25.27' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.28 — explicit pass action, one penalty and one game-ledger assignment per card.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root=Path('public')
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+def pass_replace(old,new):
+    global s
+    assert s.count(old)==1, (old[:120],s.count(old))
+    s=s.replace(old,new,1)
+pass_replace('btn("⚔ Iniciar duelo","arena")+btn("Pasar duelo −1","score:-1:pass")','btn("⚔ Iniciar duelo","arena")')
+pass_replace('btn("Reto fallido −1","score:-1:failed")+btn("Pasar reto −1","score:-1:pass")','btn("Reto fallido −1","score:-1:failed")')
+pass_replace('c==="Acción gamberra"?btn("Acción realizada +2","score:2:accion"):""))+\'<details class="tool-panel penalty-panel" open>',
+'''c==="Acción gamberra"?btn("Acción realizada +2","score:2:accion"):""))+(!game.scored&&!isWildCard(game.current)?btn("PASAR CARTA −1","pass-card","pass-card"):"")+(game.current>=108&&game.current<=111&&!game.diceResult?btn("TIRAR DADO","dice-open"):"")+'<details class="tool-panel penalty-panel" open>''')
+pass_replace('if(a==="arena"){duelArena();return}', 'if(a==="pass-card"||a==="score:-1:pass"){requestPassCard();return}if(a==="dice-open"){openDice();return}if(a==="arena"){duelArena();return}')
+pass_replace('act==="arena"||act.startsWith("score:")||act.startsWith("dice")','act==="pass-card"||act==="arena"||act.startsWith("score:")||act.startsWith("dice")')
+pass_replace('stage.append(cardNode);actions.append(next);','stage.append(cardNode);actions.append(next);const passButton=extras?.querySelector("button[data-act=pass-card]");if(passButton)actions.append(passButton);')
+helper=r'''
+function canPassCard(state){
+ return shieldValid(state)&&!game.scored&&!isWildCard(game.current);
+}
+function executePassCard(state){
+ if(!canPassCard(state))return false;
+ const i=state.turn,team=game.teams?.[i]||"guindi",key=drinkKey(),name=game.players[i];
+ game.records??=game.players.map(()=>({points:0,retos:0,faults:0}));
+ game.score??={guindi:0,piparraco:0};
+ game.records[i].points=(Number(game.records[i].points)||0)-1;
+ if(game.mode==="battle")game.score[team]=(Number(game.score[team])||0)-1;
+ game.stats??={drawn:0,completed:0,wildUsed:0};
+ game.stats.passed=(game.stats.passed||0)+1;
+ // Replace (rather than add to) the original card's nominal drink assignment.
+ drinkLedger()[key]={[i]:1};
+ game.rules=game.rules.filter(r=>!(r.id===state.card&&r.player===i));
+ game.scored=true;scoreFlash={team,delta:-1,player:i};
+ game.turn=(i+1)%game.players.length;
+ draw();
+ showPassNotice(name);
+ return true;
+}
+function requestPassCard(onCancel){
+ if(screen!=="play"||!game?.current||game.scored||isWildCard(game.current)||app.inert||document.querySelector("dialog[open]"))return;
+ const state=shieldState(),name=game.players[state.turn];
+ const opts={accept:"PASAR CARTA · −1"};
+ if(shieldCount(state.turn)>0)opts.alternative={label:"USAR COMODÍN ("+shieldCount(state.turn)+")",action:()=>{
+  if(canPassCard(state)&&shieldCount(state.turn))shieldEffect(name,()=>executeShieldCard(state));
+ }};
+ gvDialog(name+", ¿pasar esta carta? −1 punto y 1 trago. Beber es voluntario.",()=>executePassCard(state),()=>{if(canPassCard(state))onCancel?.()},opts);
+}
+function showPassNotice(name){
+ document.querySelector(".pass-notice")?.remove();
+ const el=document.createElement("div");el.className="pass-notice";el.setAttribute("role","status");
+ el.innerHTML='<strong>CARTA PASADA</strong><span></span><b>−1 PUNTO · 1 TRAGO</b>';
+ el.querySelector("span").textContent=name;
+ document.body.append(el);
+ setTimeout(()=>el.remove(),1600);
+}
+'''
+pass_replace('function requestShieldCard(){',helper+'\nfunction requestShieldCard(){')
+pass_replace('d.close();d.remove();if(ok)yes?.();else no?.()','d.close();d.remove();if(ok==="alternative")options.alternative?.action?.();else if(ok)yes?.();else no?.()')
+pass_replace('accept.onclick=()=>finish(true);cancel.onclick=()=>finish(false);','''accept.onclick=()=>finish(true);cancel.onclick=()=>finish(false);
+ if(options.alternative){
+  const alt=document.createElement("button");alt.type="button";alt.className="gv-shield-choice";
+  alt.textContent=options.alternative.label;alt.onclick=()=>finish("alternative");cancel.before(alt);
+ }''')
+# The dice dialog used to label its close button "Pasar carta" without the penalty.
+# Wire that button into the same flow, and allow cancellation to reopen the dice.
+pass_replace('if(game.diceResult||document.querySelector(".dice-dialog"))return;','if(game.diceResult||document.querySelector("dialog[open]")||app.inert)return;\n const diceState=shieldState();let passRequested=false;')
+pass_replace('d.querySelector(".dice-close").onclick=()=>d.close();\n d.addEventListener("close",()=>{cleanup();if(!done){game.diceResult=-1;save()}d.remove();mountDrinkLedger()});',
+'''d.querySelector(".dice-close").onclick=()=>{passRequested=!done;d.close()};
+ d.addEventListener("close",()=>{
+  cleanup();d.remove();if(!shieldValid(diceState))return;
+  if(passRequested&&!done){requestPassCard(()=>{if(shieldValid(diceState))openDice()});return}
+  if(!done){game.diceResult=-1;save()}mountDrinkLedger();
+ });''')
+pass_replace('Pasar una carta: -1 punto y 1 trago. Beber sigue siendo voluntario.','Pulsa «Pasar carta» para registrar -1 punto y 1 trago y avanzar el turno. Si tienes un comodín, puedes usarlo para evitar la penalización. Beber sigue siendo voluntario.')
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+css=root/'style.css'
+css.write_text(css.read_text(encoding='utf-8')+r'''
+/* V2.25.28: consistent two-column action bar and shield alternative. */
+.gp-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-content:stretch;align-items:stretch}
+.gp-actions button[data-act="next"]{order:0}
+.gp-actions button[data-act="pass-card"]{order:1;background:linear-gradient(#952612,#4b0d06 54%,#290805) padding-box,linear-gradient(130deg,#995000,#fff5b4 15%,#ffb62d 36%,#815000 50%,#fff5b4 75%,#fda31c) border-box!important;font-size:clamp(10px,3.8cqw,20px)!important}
+.gp-actions button:not([data-act="next"]):not([data-act="pass-card"]){order:2}
+.gp-actions button:only-child,.gp-actions button:nth-child(3):last-child{grid-column:1/-1}
+.gv-modal .gv-shield-choice{display:block;width:100%;margin:7px 0;background:linear-gradient(#6f4509,#2d1704)!important;border:2px solid #ffc45a!important;color:#fff4bb!important;box-shadow:0 0 8px #f4a600aa;font-weight:900}
+.pass-notice{position:fixed;z-index:90;top:max(12dvh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(85vw,340px);box-sizing:border-box;padding:9px 14px;border:2px solid #ffc04a;border-radius:14px;background:linear-gradient(#6c120b,#210805);box-shadow:0 0 16px #fc632988;text-align:center;color:#fff3ce;pointer-events:none;display:grid;gap:3px}
+.pass-notice strong{font:900 italic 19px/1.1 Impact,"Arial Narrow",sans-serif;color:#ffd675}
+.pass-notice span{font:700 14px system-ui;overflow-wrap:anywhere}
+.pass-notice b{font:900 15px system-ui;color:#ffcfac}
+''',encoding='utf-8')
+copyfile(p,root/'app-25280.js')
+copyfile(css,root/'style-25280.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25270.js','app-25280.js').replace('style-25270.css','style-25280.css')
+    assert 'app-25280.js' in entry and 'style-25280.css' in entry
+    page.write_text(entry,encoding='utf-8')
+for old in ('app-25270.js','style-25270.css'):
+    (root/old).unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.27','guindis-v2.25.28')
+assert 'guindis-v2.25.28' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

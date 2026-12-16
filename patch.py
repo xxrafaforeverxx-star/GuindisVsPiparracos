@@ -3633,3 +3633,117 @@ assert 'guindis-v2.25.20' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.21 — strategic single-use wild-card shield.
+from pathlib import Path
+from shutil import copyfile
+import json, re, subprocess
+root=Path('public')
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+def shield_replace(old,new):
+    global s
+    assert old in s, old[:150]
+    s=s.replace(old,new,1)
+shield_replace('${esc(game.players[game.turn])}</h1>', '${esc(game.players[game.turn])}${shieldBadge(game.turn,true)}</h1>')
+shield_replace("esc(r.name)+'</span><b>'+r.points", "esc(r.name)+shieldBadge(r.i,false)+'</span><b>'+r.points")
+shield_replace("btn(\"Incumplido −1\",\"fault\")+'<div class=\"wild-row\">'+btn(\"Usar comodín (\"+(game.wild?.[game.turn]||0)+\")\",\"wild-use\")+\"</div>\"", """btn("Incumplido −1","fault")+(game.players.some((_,i)=>shieldCount(i)>0)?'<div class="wild-row">'+btn("🛡 Anular infracción","wild-fault")+'</div>':"")+(shieldCount(game.turn)>0&&!game.scored&&!isWildCard(game.current)?'<div class="wild-row">'+btn("🛡 Usar comodín ("+shieldCount(game.turn)+")","wild-use")+'</div>':"")""")
+shield_replace("esc(n)+'</option>').join(\"\")+'</select>'+btn(\"Incumplido", "esc(n)+(shieldCount(i)>0?' · 🛡 '+shieldCount(i):'')+'</option>').join(\"\")+'</select>'+btn(\"Incumplido")
+shield_replace('btn("Guardar comodín","wild-save")+(game.mode!=="battle"?btn("Usar comodín ("+(game.wild?.[game.turn]||0)+")","wild-use"):"")', '(isWildCard(game.current)?btn("Guardar comodín","wild-save"):"")')
+a=s.index('if(a==="wild-use"){')
+b=s.index('if(a==="roulette"){',a)
+s=s[:a]+'if(a==="wild-use"){requestShieldCard();return}if(a==="wild-fault"){requestShieldFault();return}'+s[b:]
+s=s.replace('El comodín permite evitar una carta.', 'El comodín es un escudo de un solo uso: permite saltar la carta actual sin perder puntos o anular una infracción antes de registrarla. Beber es voluntario.')
+helper=r'''
+function shieldCount(i){return Math.max(0,Math.floor(Number(game?.wild?.[i])||0))}
+function shieldBadge(i,interactive){
+ const n=shieldCount(i);if(!n)return "";
+ const html='<span class="shield-symbol" aria-hidden="true">★</span><span>'+n+'</span>';
+ return interactive?'<button type="button" class="shield-badge" data-act="wild-use" aria-label="Usar comodín, '+n+' disponible(s)">'+html+'</button>':'<span class="shield-badge shield-static" aria-label="'+n+' comodines">'+html+'</span>';
+}
+function shieldState(){return {game,turn:game?.turn,card:game?.current,drawn:game?.stats?.drawn}}
+function shieldValid(state){return !!game&&game===state.game&&game.current!=null&&game.turn===state.turn&&game.current===state.card&&game.stats?.drawn===state.drawn}
+function consumeShield(i){
+ if(!shieldCount(i))return false;
+ game.wild[i]=shieldCount(i)-1;
+ game.stats??={drawn:0,completed:0,wildUsed:0};
+ game.stats.wildUsed=(game.stats.wildUsed||0)+1;
+ return true;
+}
+function executeShieldCard(state){
+ if(!shieldValid(state)||game.scored||isWildCard(game.current)||!consumeShield(state.turn))return false;
+ delete game.drinkLedger?.[drinkKey()];
+ game.rules=game.rules.filter(r=>!(r.id===game.current&&r.player===game.turn));
+ game.turn=(game.turn+1)%game.players.length;
+ draw();return true;
+}
+function executeShieldFault(state,i){
+ if(!shieldValid(state)||!Number.isInteger(i)||i<0||i>=game.players.length||!consumeShield(i))return false;
+ save();render();return true;
+}
+function requestShieldCard(){
+ if(!game?.current||!shieldCount(game.turn)){gvAlert("No tienes ningún comodín guardado.");return}
+ if(game.scored){gvAlert("El resultado ya está registrado. Guarda el comodín para otra carta.");return}
+ if(isWildCard(game.current)){gvAlert("Primero guarda el comodín que has robado.");return}
+ const state=shieldState(),name=game.players[state.turn];
+ gvDialog(name+", ¿usar un comodín para saltar esta carta sin perder puntos?",()=>{
+  if(shieldValid(state)&&!game.scored&&shieldCount(state.turn))shieldEffect(name,()=>executeShieldCard(state));
+ },()=>{},{accept:"USAR COMODÍN"});
+}
+function requestShieldFault(){
+ const select=document.querySelector("#fault-player"),i=select?Number(select.value):-1;
+ if(!game?.current||!Number.isInteger(i)||i<0||i>=game.players.length)return;
+ if(!shieldCount(i)){gvAlert(game.players[i]+" no tiene ningún comodín guardado.");return}
+ const state=shieldState(),name=game.players[i];
+ gvDialog(name+", ¿usar un comodín para anular esta infracción sin perder puntos?",()=>{
+  if(shieldValid(state)&&shieldCount(i))shieldEffect(name,()=>executeShieldFault(state,i));
+ },()=>{},{accept:"ANULAR INFRACCIÓN"});
+}
+function shieldEffect(name,done){
+ if(document.querySelector(".shield-reveal-overlay"))return;
+ const el=document.createElement("div"),wasInert=app.inert;
+ el.className="shield-reveal-overlay";el.setAttribute("role","status");
+ el.innerHTML='<div class="shield-reveal-inner"><span class="shield-emblem">★</span><h2>¡COMODÍN ACTIVADO!</h2><p></p><strong>0 PUNTOS PERDIDOS</strong></div>';
+ el.querySelector("p").textContent=name;
+ app.inert=true;document.body.append(el);
+ let closed=false;
+ const finish=()=>{if(closed)return;closed=true;el.remove();app.inert=wasInert;done()};
+ el.addEventListener("click",finish,{once:true});setTimeout(finish,1250);
+}
+'''
+shield_replace('function isWildCard(id)',helper+'\nfunction isWildCard(id)')
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+css=root/'style.css'
+css.write_text(css.read_text(encoding='utf-8')+r'''
+/* V2.25.21 shield */
+.shield-badge,.gp-board .turn-banner h1 .shield-badge{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;vertical-align:middle;flex:0 0 auto;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0 0 0 6px!important;padding:3px 7px!important;border:1px solid #ffdc72!important;border-radius:8px!important;background:linear-gradient(180deg,#623800,#210e00)!important;color:#fff4bc!important;font:900 clamp(11px,3vw,16px)/1.2 system-ui,sans-serif!important;box-shadow:0 0 8px #f4a600aa!important;white-space:nowrap}
+.shield-symbol{display:inline-grid;place-items:center;width:16px;height:18px;background:linear-gradient(145deg,#fff8c7,#ffcb37 48%,#a65c00);clip-path:polygon(0 0,100% 0,95% 66%,50% 100%,5% 66%);color:#542400;font-size:12px;line-height:1;text-shadow:none}
+.shield-static{font-size:11px!important;padding:2px 4px!important}
+button[data-act="wild-fault"],.wild-row button[data-act="wild-use"]{background:linear-gradient(180deg,#563601,#221200)!important;border-color:#ffc84b!important;color:#fff2b0!important}
+.shield-reveal-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#a76700c9 0%,#271000ed 40%,#000f 76%);color:#fff3ce;isolation:isolate}
+.shield-reveal-inner{width:min(100%,420px);animation:shield-reveal-in .35s cubic-bezier(.17,.8,.25,1.3) both}
+.shield-emblem{display:grid;place-items:center;margin:auto;width:min(36vw,150px);aspect-ratio:4/5;clip-path:polygon(0 0,100% 0,94% 67%,50% 100%,6% 67%);background:linear-gradient(135deg,#fff9cf,#ffc12d 30%,#9f5100 52%,#fff5b4 74%,#ba6b04);font-size:clamp(42px,16vw,75px);color:#632f00;text-shadow:0 1px 2px #fff3ad;filter:drop-shadow(0 0 20px #ffcf38)}
+.shield-reveal-inner h2{color:#ffdc6b;font-size:clamp(24px,7vw,40px);font-weight:1000;font-style:italic;line-height:1.04;margin:20px 0 9px;text-shadow:0 2px #8f4300,0 0 20px #ffc13f}
+.shield-reveal-inner p{font-size:22px;margin:6px 0 15px;overflow-wrap:anywhere}
+.shield-reveal-inner strong{display:inline-block;background:linear-gradient(#1b490d,#082a05);border:1px solid #caff5d;border-radius:10px;padding:8px 15px;color:#d4ff8e;font-size:16px}
+@keyframes shield-reveal-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.shield-reveal-inner{animation:none}}
+''',encoding='utf-8')
+copyfile(p,root/'app-25210.js')
+copyfile(css,root/'style-25210.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25200.js','app-25210.js').replace('style-25190.css','style-25210.css')
+    assert 'app-25210.js' in entry and 'style-25210.css' in entry
+    page.write_text(entry,encoding='utf-8')
+for old in ('app-25200.js','style-25190.css'):
+    (root/old).unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.20','guindis-v2.25.21')
+assert 'guindis-v2.25.21' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

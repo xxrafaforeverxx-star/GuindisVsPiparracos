@@ -3747,3 +3747,52 @@ assert 'guindis-v2.25.21' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.22 — visible wildcard rules while preserving the original illustrated poster.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root=Path('public')
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+old='poster.append(img,back);board.append(poster,detail);'
+new=r'''const wildRules=document.createElement("section");wildRules.className="rp-wild-rules";wildRules.setAttribute("aria-label","Uso del comodín");
+ wildRules.innerHTML='<div class="rp-wild-frame"><h2><span class="rp-wild-mini" aria-hidden="true">★</span> COMODÍN</h2><div class="rp-wild-copy">Guárdalo y úsalo una sola vez.<br>Salta una carta o duelo sin perder puntos,<br>o anula una infracción antes de registrarla.</div><span class="rp-wild-emblem" aria-hidden="true">★</span></div>';
+ poster.append(img,wildRules,back);board.append(poster,detail);'''
+assert s.count(old)==1
+s=s.replace(old,new,1)
+old='El comodín es un escudo de un solo uso: permite saltar la carta actual sin perder puntos o anular una infracción antes de registrarla. Beber es voluntario. Puedes rechazar cualquier actividad.</p><h2>Cartas de duelo</h2>'
+new='Puedes rechazar cualquier actividad.</p><h2>Comodín</h2><p>Al robarlo, pulsa «Guardar comodín». El escudo junto a tu nombre indica cuántos tienes. Pulsa el escudo para saltar la carta actual, incluido un duelo, antes de registrar su resultado. Para evitar una infracción, selecciona al jugador en Infracciones y pulsa «Anular infracción». No se pierden puntos y el comodín se consume. No permite deshacer penalizaciones ya registradas.</p><h2>Cómo ganar</h2><p>Gana quien alcanza la puntuación objetivo o, en partida libre, quien tiene más puntos al terminar.</p><h2>Cartas de duelo</h2>'
+assert s.count(old)==1
+s=s.replace(old,new,1)
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+css=root/'style.css'
+css.write_text(css.read_text(encoding='utf-8')+r'''
+/* V2.25.22: same poster, replace the redundant how-to-win panel without cropping the artwork. */
+.rp-poster{container-type:inline-size}
+.rp-wild-rules{position:absolute;z-index:2;left:2.9%;top:75.65%;width:94.2%;height:7.7%;box-sizing:border-box;padding:0.65cqw 0.55cqw 0.65cqw;background:linear-gradient(90deg,#310d04 0%,#120903 12%,#120905 82%,#112300 100%);text-align:left}
+.rp-wild-frame{box-sizing:border-box;position:relative;width:100%;height:100%;margin-top:0;border:0.32cqw solid #ffca47;border-radius:3.5cqw;background:linear-gradient(110deg,#3b1007,#170d05 43%,#102200);box-shadow:0 0 0.6cqw #ffa315,inset 0 0 0.7cqw #b65b03;padding:3.4cqw 15cqw 0.5cqw 6.6cqw}
+.rp-wild-frame h2{position:absolute;left:2.5cqw;top:-0.4cqw;display:flex;align-items:center;gap:1cqw;margin:0!important;padding:0.25cqw 3.2cqw 0.35cqw 1cqw;border:0.27cqw solid #ffce53;border-radius:4cqw;background:linear-gradient(#392000,#100903);color:#fff4d5;font:900 italic 3.65cqw/1.1 'Arial Narrow',Arial,sans-serif!important;text-shadow:0.18cqw 0.25cqw #160700,0 0 0.55cqw #ffb938;box-shadow:0 0 0.55cqw #ff9a00;white-space:nowrap;letter-spacing:-0.05cqw}
+.rp-wild-copy{margin-top:1.55cqw;color:#fff4dd;font:500 2.67cqw/1.16 Arial,sans-serif;letter-spacing:-0.035cqw;text-shadow:0 0.22cqw #000}
+.rp-wild-mini,.rp-wild-emblem{display:grid;place-items:center;clip-path:polygon(0 0,100% 0,95% 66%,50% 100%,5% 66%);background:linear-gradient(145deg,#fff8c7,#ffcb37 48%,#a65c00 78%,#ffcf50);color:#672e00;text-shadow:0 0.12cqw #fff1a3}
+.rp-wild-mini{width:3.8cqw;height:4.15cqw;font-size:2.7cqw}
+.rp-wild-emblem{position:absolute;right:4.5cqw;top:3.2cqw;width:10.4cqw;height:11.2cqw;font-size:6.5cqw;filter:drop-shadow(0 0 1cqw #ffcf38)}
+''',encoding='utf-8')
+copyfile(p,root/'app-25220.js')
+copyfile(css,root/'style-25220.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25210.js','app-25220.js').replace('style-25210.css','style-25220.css')
+    assert 'app-25220.js' in entry and 'style-25220.css' in entry
+    page.write_text(entry,encoding='utf-8')
+for old in ('app-25210.js','style-25210.css'):
+    (root/old).unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.21','guindis-v2.25.22')
+assert 'guindis-v2.25.22' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

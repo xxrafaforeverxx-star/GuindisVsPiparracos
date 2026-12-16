@@ -3998,3 +3998,46 @@ assert 'guindis-v2.25.26' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+
+# V2.25.27 — add the card-pass clarification to the unified rulebook and accessible text.
+from pathlib import Path
+from shutil import copyfile
+import json,re,subprocess
+root=Path('public')
+asset=Path('reglamento-guindis-v2527.webp')
+assert asset.is_file()
+copyfile(asset,root/'assets'/asset.name)
+p=root/'app.js'
+s=p.read_text(encoding='utf-8')
+old='img.src="assets/reglamento-guindis-v2526.webp";'
+assert s.count(old)==1
+s=s.replace(old,'img.src="assets/reglamento-guindis-v2527.webp";',1)
+old='<div><span>Reto fallido, pasado o infracción</span><b class="negative">−1</b></div>'
+new='<div><span>Reto fallido o infracción</span><b class="negative">−1</b></div><div><span>Pasar carta: 1 trago</span><b class="negative">−1</b></div>'
+assert s.count(old)==1
+s=s.replace(old,new,1)
+old='Puedes rechazar cualquier actividad.</p><h2>Tipos de cartas</h2>'
+new='Puedes rechazar cualquier actividad. Pasar una carta: -1 punto y 1 trago. Beber sigue siendo voluntario.</p><h2>Tipos de cartas</h2>'
+assert s.count(old)==1
+s=s.replace(old,new,1)
+p.write_text(s,encoding='utf-8')
+subprocess.run(['node','--check',str(p)],check=True)
+css=root/'style.css'
+copyfile(p,root/'app-25270.js')
+copyfile(css,root/'style-25270.css')
+for filename in ('index.html','menu-272.html'):
+    page=root/filename
+    entry=page.read_text(encoding='utf-8').replace('app-25260.js','app-25270.js').replace('style-25260.css','style-25270.css')
+    assert 'app-25270.js' in entry and 'style-25270.css' in entry
+    page.write_text(entry,encoding='utf-8')
+for old in ('app-25260.js','style-25260.css'):
+    (root/old).unlink(missing_ok=True)
+(root/'assets'/'reglamento-guindis-v2526.webp').unlink(missing_ok=True)
+sw=root/'sw.js'
+files=['./']+sorted(q.relative_to(root).as_posix() for q in root.rglob('*') if q.is_file() and q.name!='sw.js' and not any(x.startswith('.') or x=='__MACOSX' for x in q.relative_to(root).parts))
+w=sw.read_text(encoding='utf-8').replace('guindis-v2.25.26','guindis-v2.25.27')
+assert 'guindis-v2.25.27' in w
+w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
+sw.write_text(w,encoding='utf-8')
+subprocess.run(['node','--check',str(sw)],check=True)

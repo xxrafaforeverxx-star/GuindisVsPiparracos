@@ -39,6 +39,23 @@ with sync_playwright() as pw:
     page.on("console",lambda m: errors.append(m.text) if "Content Security Policy" in m.text and m.type=="error" else None)
     page.goto(url)
     page.wait_for_selector('[data-act="setup"]')
+    # New settings: toggle both, check persistence and mobile layout.
+    page.locator('[data-act="settings"]').click()
+    page.wait_for_selector('.gv-settings')
+    assert page.locator('.gv-set-toggle').count()==2
+    assert page.locator('.gv-set-install').is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("document.querySelector('.gv-set-footer').getBoundingClientRect().bottom <= innerHeight")
+    assert page.locator('[data-act="music"]').get_attribute("aria-pressed")=="true"
+    page.locator('[data-act="music"]').click()
+    assert page.locator('[data-act="music"]').get_attribute("aria-pressed")=="false"
+    page.locator('[data-act="sound"]').click()
+    assert page.locator('[data-act="sound"]').get_attribute("aria-pressed")=="false"
+    page.reload()
+    page.locator('[data-act="settings"]').click()
+    assert page.locator('[data-act="music"]').get_attribute("aria-pressed")=="false"
+    assert page.locator('[data-act="sound"]').get_attribute("aria-pressed")=="false"
+    page.locator('[data-act="back"]').click()
     page.locator('[data-act="setup"]').first.click()
     malicious='<img src=x onerror=alert(1)>'
     page.locator('[data-name="0"]').fill(malicious[:24])
@@ -77,7 +94,7 @@ with sync_playwright() as pw:
     assert 'PTS' in page.locator('.fp-score').inner_text()
     # Wait for the worker to finish installing the entire release, then test offline.
     wait_state(page,"navigator.serviceWorker.controller !== null", timeout=60)
-    assert page.evaluate("""async () => {const names=await caches.keys();const key=names.find(n=>n.startsWith("guindis-v2.26.1-"));const cache=await caches.open(key);const r=await cache.match(location.origin+"/");return !!r && !r.redirected && !(await cache.match(location.origin+"/index.html"));}""")
+    assert page.evaluate("""async () => {const names=await caches.keys();const key=names.find(n=>n.startsWith("guindis-v2.27.0-"));const cache=await caches.open(key);const r=await cache.match(location.origin+"/");return !!r && !r.redirected && !(await cache.match(location.origin+"/index.html"));}""")
     ctx.set_offline(True)
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')

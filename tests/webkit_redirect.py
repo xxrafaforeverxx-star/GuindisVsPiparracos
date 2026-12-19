@@ -25,6 +25,13 @@ with sync_playwright() as pw:
     page=ctx.new_page()
     page.goto(url)
     page.wait_for_selector('[data-act="setup"]')
+    page.locator('[data-act="settings"]').click()
+    page.wait_for_selector('.gv-settings')
+    assert page.locator('.gv-set-install').is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator('[data-act="music"]').click()
+    assert page.locator('[data-act="music"]').get_attribute("aria-pressed")=="false"
+    page.locator('[data-act="back"]').click()
     deadline=time.monotonic()+90
     while time.monotonic()<deadline and not page.evaluate("!!navigator.serviceWorker.controller"):
         time.sleep(.2)

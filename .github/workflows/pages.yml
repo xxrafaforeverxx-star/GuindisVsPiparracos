@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Descomprimir aplicación
@@ -39,7 +39,11 @@ jobs:
         run: |
           python3 -m venv .test-venv
           .test-venv/bin/pip install playwright==1.56.0
-          .test-venv/bin/python -m playwright install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            .test-venv/bin/python -m playwright install --with-deps chromium
+          fi
       - name: Prueba funcional y modo sin conexión
         run: .test-venv/bin/python tests/smoke.py
       - uses: actions/upload-pages-artifact@v3
@@ -51,7 +55,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write

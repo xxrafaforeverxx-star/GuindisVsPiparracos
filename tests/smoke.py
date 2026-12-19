@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
 import os
+import time
 from playwright.sync_api import sync_playwright
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -12,6 +13,14 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path("public").resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}/"
+
+def wait_state(page, expression, timeout=30):
+    # CDP evaluates the probe directly, without using eval inside the CSP-protected page.
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        if page.evaluate(expression): return
+        time.sleep(.1)
+    raise AssertionError('State not reached: '+expression)
 with sync_playwright() as pw:
     executable=os.getenv("CHROMIUM_PATH")
     browser=pw.chromium.launch(headless=True, **({"executable_path":executable} if executable else {}))
@@ -29,7 +38,7 @@ with sync_playwright() as pw:
     # Ensure no markup gets injected into the setup or later player cards.
     page.evaluate("music=false;sound=false;Math.random=()=>0.99999;save()")
     page.locator('[data-act="start"]').click()
-    page.wait_for_function("game && screen==='play'")
+    wait_state(page,"game && screen==='play'")
     page.evaluate("document.querySelector('.legend-reveal')?.royalClose?.(); game.drinkLedger={};game.current=31;game.scored=false;game.deck=[31,31,31,31];game.turn=0;render();save()")
     assert page.locator('#app img[src="x"]').count()==0
     before=page.evaluate("game.records[0].points")
@@ -41,7 +50,7 @@ with sync_playwright() as pw:
     page.evaluate("game.current=31;game.turn=0;game.scored=false;game.wild[0]=1;render();save()")
     page.locator('[data-act="pass-card"]').click()
     page.locator('.gv-shield-choice').click()
-    page.wait_for_function("game.wild[0]===0 && game.turn===1")
+    wait_state(page,"game.wild[0]===0 && game.turn===1")
     assert page.evaluate("game.records[0].points")==before-1
     assert page.evaluate("drinkTotals()[0]")==1
     # Duel score: +3/-1 exactly once.
@@ -59,7 +68,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('.grand-final')
     # Wait for the worker to finish installing the entire release, then test offline.
     page.evaluate("navigator.serviceWorker.ready")
-    page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
+    wait_state(page,"navigator.serviceWorker.controller !== null", timeout=60)
     ctx.set_offline(True)
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')

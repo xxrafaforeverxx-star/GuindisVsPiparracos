@@ -1,4 +1,4 @@
-"""Final, isolated V2.26 build stage. Run after the historical patch."""
+"""Final, isolated V2.26.1 build stage. Run after the historical patch."""
 from pathlib import Path
 import json
 import re
@@ -37,17 +37,18 @@ for name in ("index.html", "menu-272.html"):
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta name="referrer" content="no-referrer">')
     page.write_text(html, encoding="utf-8")
 # Cache only runtime files, not documentation and duplicate JS/CSS aliases.
-files = ["index.html", "menu-272.html", "manifest.webmanifest", "app-2600.js", "style-2600.css"]
+files = ["./", "manifest.webmanifest", "app-2600.js", "style-2600.css"]
 files += sorted(p.relative_to(root).as_posix() for p in (root / "assets").rglob("*") if p.is_file() and not any(part.startswith(".") or part == "__MACOSX" for part in p.relative_to(root).parts))
 assert len(files) == len(set(files))
-assert all((root / p).is_file() for p in files)
+assert all((root / ("index.html" if p == "./" else p)).is_file() for p in files)
 digest = hashlib.sha256()
 for name in files:
     digest.update(name.encode())
-    digest.update((root / name).read_bytes())
-cache = "guindis-v2.26.0-" + digest.hexdigest()[:12]
+    digest.update((root / ("index.html" if name == "./" else name)).read_bytes())
+digest.update(Path("stability/sw.js").read_bytes())
+cache = "guindis-v2.26.1-" + digest.hexdigest()[:12]
 sw = Path("stability/sw.js").read_text(encoding="utf-8").replace("__CACHE__", json.dumps(cache)).replace("__FILES__",json.dumps(files))
 (root / "sw.js").write_text(sw, encoding="utf-8")
 for script in ("app-2600.js", "sw.js"):
     subprocess.run(["node", "--check", str(root / script)], check=True)
-print(f"V2.26 verified: {len(files)} offline entries, {cache}")
+print(f"V2.26.1 verified: {len(files)} offline entries, {cache}")

@@ -4151,3 +4151,6 @@ assert 'guindis-v2.25.28' in w
 w=re.sub(r'const FILES=.*?;',lambda _: 'const FILES='+json.dumps(files)+';',w,count=1)
 sw.write_text(w,encoding='utf-8')
 subprocess.run(['node','--check',str(sw)],check=True)
+
+# V2.26: isolated security/stability stage; legacy transformations stay intact.
+subprocess.run(['python3', 'stability/harden.py'], check=True)

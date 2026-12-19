@@ -3,20 +3,24 @@ name: Publicar Guindis
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+concurrency:
+  group: guindis-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
+  build:
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Descomprimir aplicación
         run: |
           unzip -q Guindis_Piparracos_PWA_V1.zip -d build
@@ -24,15 +28,41 @@ jobs:
           test -n "$APP"
           mkdir -p public
           cp -a "$(dirname "$APP")/." public/
-      - name: Actualizar aplicación y verificar 99 cartas
+      - name: Actualizar aplicación y verificar recursos
         run: python3 patch.py
-      - uses: actions/configure-pages@v5
+      - name: Pruebas automáticas de datos, reglas y comodines
+        run: |
+          node tests/state.cjs
+          node tests/pass.cjs
+          node tests/shield.cjs
+      - name: Preparar navegador para las pruebas
+        run: |
+          python3 -m venv .test-venv
+          .test-venv/bin/pip install playwright==1.56.0
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            .test-venv/bin/python -m playwright install --with-deps chromium
+          fi
+      - name: Prueba funcional y modo sin conexión
+        run: .test-venv/bin/python tests/smoke.py
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: public
           name: github-pages-${{ github.run_attempt }}
-      - name: Esperar disponibilidad del artefacto
-        run: sleep 15
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/configure-pages@v5
       - uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}

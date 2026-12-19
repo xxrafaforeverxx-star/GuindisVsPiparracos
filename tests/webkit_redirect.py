@@ -31,11 +31,9 @@ with sync_playwright() as pw:
     assert page.evaluate("!!navigator.serviceWorker.controller"), "Worker did not activate"
     page.reload()
     page.wait_for_selector('[data-act="setup"]')
-    ctx.set_offline(True)
-    page.reload(wait_until="domcontentloaded")
+    # WebKit Playwright offline emulation can abort navigations before dispatching\n    # service-worker fetch events. Stop the real HTTP server instead.\n    server.shutdown()\n    server.server_close()\n    page.goto(url+"?offline=1",wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')
     page.goto(url+"index.html",wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')
     browser.close()
-server.shutdown()
 print("PASS: WebKit with Cloudflare-style redirect and offline navigation")

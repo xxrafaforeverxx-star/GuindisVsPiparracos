@@ -46,6 +46,10 @@ jobs:
           fi
       - name: Prueba funcional y modo sin conexión
         run: .test-venv/bin/python tests/smoke.py
+      - name: Preparar WebKit para Safari
+        run: .test-venv/bin/python -m playwright install --with-deps webkit
+      - name: Prueba de Safari y redirecciones de Cloudflare
+        run: .test-venv/bin/python tests/webkit_redirect.py
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

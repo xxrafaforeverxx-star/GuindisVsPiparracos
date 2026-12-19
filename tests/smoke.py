@@ -9,6 +9,14 @@ from playwright.sync_api import sync_playwright
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
+    def do_GET(self):
+        # Reproduce Cloudflare Pages canonical HTML redirects in every browser test.
+        if self.path.split("?",1)[0] in ("/index.html","/menu-272.html"):
+            self.send_response(308)
+            self.send_header("Location","/")
+            self.end_headers()
+            return
+        super().do_GET()
 
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path("public").resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
@@ -69,8 +77,11 @@ with sync_playwright() as pw:
     assert 'PTS' in page.locator('.fp-score').inner_text()
     # Wait for the worker to finish installing the entire release, then test offline.
     wait_state(page,"navigator.serviceWorker.controller !== null", timeout=60)
+    assert page.evaluate("""async () => {const names=await caches.keys();const key=names.find(n=>n.startsWith("guindis-v2.26.1-"));const cache=await caches.open(key);const r=await cache.match(location.origin+"/");return !!r && !r.redirected && !(await cache.match(location.origin+"/index.html"));}""")
     ctx.set_offline(True)
     page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector('[data-act="setup"]')
+    page.goto(url+"index.html",wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')
     ctx.set_offline(False)
     # Corrupted state must not insert HTML and must not prevent starting a new game.

@@ -1,0 +1,4 @@
+/build/
+/public/
+/.test-venv/
+__pycache__/

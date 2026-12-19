@@ -65,9 +65,9 @@ with sync_playwright() as pw:
     assert page.evaluate("game.records[0].points")==before+2
     assert page.evaluate("drinkTotals()[0]")==1
     page.evaluate("game.current=null;render();save()")
-    page.wait_for_selector('.grand-final')
+    page.wait_for_selector('.fp-final')
+    assert 'PTS' in page.locator('.fp-score').inner_text()
     # Wait for the worker to finish installing the entire release, then test offline.
-    page.evaluate("navigator.serviceWorker.ready")
     wait_state(page,"navigator.serviceWorker.controller !== null", timeout=60)
     ctx.set_offline(True)
     page.reload(wait_until="domcontentloaded")

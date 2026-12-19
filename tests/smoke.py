@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     assert 'PTS' in page.locator('.fp-score').inner_text()
     # Wait for the worker to finish installing the entire release, then test offline.
     wait_state(page,"navigator.serviceWorker.controller !== null", timeout=60)
-    assert page.evaluate("""async () => {const names=await caches.keys();const key=names.find(n=>n.startsWith("guindis-v2.27.0-"));const cache=await caches.open(key);const r=await cache.match(location.origin+"/");return !!r && !r.redirected && !(await cache.match(location.origin+"/index.html"));}""")
+    assert page.evaluate("""async () => {const names=await caches.keys();const key=names.find(n=>n.startsWith("guindis-v2.27.1-"));const cache=await caches.open(key);const r=await cache.match(location.origin+"/");return !!r && !r.redirected && !(await cache.match(location.origin+"/index.html"));}""")
     ctx.set_offline(True)
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector('[data-act="setup"]')

@@ -31,14 +31,23 @@ assert.equal(vm.runInContext("gvReadState()",ctx),null);
 assert(notice.length>=2);
 const sw=fs.readFileSync("public/sw.js","utf8");
 const manifest=JSON.parse(sw.match(/const FILES = (.*);/)[1]);
-assert(manifest.includes("app-2701.js")&&manifest.includes("style-2701.css"));
+assert(manifest.includes("app-2702.js")&&manifest.includes("style-2702.css"));
 assert(!manifest.includes("app.js")&&!manifest.includes("style.css"));
 assert(manifest.every(p=>fs.existsSync("public/"+p)));
 const html=fs.readFileSync("public/index.html","utf8");
 assert(html.includes("script-src 'self'")&&!html.includes("unsafe-eval"));
-assert(html.includes("app-2701.js")&&html.includes("style-2701.css"));
+assert(html.includes("app-2702.js")&&html.includes("style-2702.css"));
 assert(manifest.includes("./")&&!manifest.includes("index.html")&&!manifest.includes("menu-272.html"));
 assert(sw.includes('names.some(n => n.startsWith("guindis-v2.26.0-"))'));
 assert(sw.includes('redirect:"error"'));
 assert(sw.includes("new Response(response.body"));
 console.log("PASS: saved game migration, malicious/corrupted input, CSP, cache manifest and non-forced update");
+
+// Audio-session negotiation must work even when the API is missing or throws.
+for(const navigator of [{audioSession:{type:"auto"}},{},{get audioSession(){throw Error("unavailable")}}]){
+ const events={};const context={navigator,document:{addEventListener:(type,cb)=>events[type]=cb}};
+ vm.runInNewContext(fs.readFileSync("audio/mix.js","utf8"),context);
+ let session;try{session=navigator.audioSession}catch{}
+ if(session){assert.equal(session.type,"ambient");session.type="playback";events.pointerdown();assert.equal(session.type,"ambient");}
+}
+console.log("PASS: mixable audio session and unsupported-browser fallback");
